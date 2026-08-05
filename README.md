@@ -1,0 +1,76 @@
+# FitCheck 2.0
+
+Fashion size & fit advisor — **Express + PostgreSQL** backend and **React (Vite)** frontend.
+
+No third-party fashion APIs. Size recommendations use your own brand size charts and a category-weighted scoring engine (`PERFECT` / `GOOD` / `TIGHT` / `LOOSE`).
+
+## Stack
+
+| Layer | Tech |
+|--------|------|
+| Frontend | React, Vite, React Router, Tailwind CSS 4 |
+| Backend | Node.js, Express |
+| Database | **PostgreSQL** + Prisma 7 |
+| Auth | JWT + bcrypt |
+
+## Setup
+
+### 1. PostgreSQL
+
+```bash
+brew services start postgresql@16
+createdb fitcheck2   # if needed
+```
+
+### 2. Server
+
+```bash
+cd server
+cp .env.example .env   # or use existing .env
+npm install
+npm run setup          # prisma generate + migrate deploy (does NOT delete data)
+npm run dev            # http://localhost:5001 (5000 is often AirPlay on macOS)
+```
+
+**First-time empty database only:** `npm run setup:dev` loads small demo catalog (wipes if any data exists).
+
+**Never run `npm run seed:fresh`** unless you intentionally want to **delete everything** and replace with demo data.
+
+**Production database:** run `npm run db:migrate` only. Do not run `seed` or `seed:fresh`.
+
+**New schema changes (dev):** `npm run db:migrate:dev -- --name your_change_name`
+
+### 3. Client
+
+```bash
+cd client
+npm install
+npm run dev            # http://localhost:5173
+```
+
+Set `VITE_API_URL=http://localhost:5001/api` in `client/.env`.
+
+## Demo accounts (local seed only)
+
+- User: `demo@gmail.com` / `demo123` (body profile pre-seeded)
+- Admin: `admin@fitcheck.com` / `admin123`
+
+Only created when you run `npm run seed` in development.
+
+## Key API
+
+- `POST /api/auth/register|login`
+- `GET /api/auth/me`
+- `GET|PUT /api/profile`
+- `GET /api/products`, `GET /api/products/:slug`
+- `GET /api/fit-score?productId=` — ranked sizes + dimension breakdown
+- `POST /api/orders`, `GET /api/orders/mine`
+- `GET /api/admin/*` — products, charts, users, orders
+
+## Project layout
+
+```
+fitcheck-2.0/
+├── server/   # Express API + Prisma schema + seed
+└── client/   # React storefront + FitReport UI
+```

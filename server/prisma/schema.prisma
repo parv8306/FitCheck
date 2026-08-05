@@ -1,0 +1,171 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  user
+  admin
+}
+
+enum GarmentCategory {
+  TOP
+  BOTTOM
+  DRESS
+  OUTERWEAR
+  FOOTWEAR
+}
+
+enum OrderStatus {
+  pending
+  confirmed
+}
+
+model User {
+  id           String       @id @default(cuid())
+  name         String
+  email        String       @unique
+  passwordHash String?
+  googleId     String?      @unique
+  imageUrl     String?
+  role         Role         @default(user)
+  createdAt    DateTime     @default(now())
+  updatedAt    DateTime     @updatedAt
+  bodyProfile  BodyProfile?
+  orders       Order[]
+  wishlist     WishlistItem[]
+}
+
+model BodyProfile {
+  id          String   @id @default(cuid())
+  userId      String   @unique
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  heightCm    Float
+  weightKg    Float
+  gender      String   @default("neutral")
+  chestCm     Float
+  waistCm     Float
+  hipCm       Float
+  shoulderCm  Float
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model Brand {
+  id         String      @id @default(cuid())
+  name       String      @unique
+  slug       String      @unique
+  fitBias    Float       @default(0)
+  createdAt  DateTime    @default(now())
+  products   Product[]
+  sizeCharts SizeChart[]
+}
+
+model SizeChart {
+  id       String            @id @default(cuid())
+  brandId  String
+  brand    Brand             @relation(fields: [brandId], references: [id], onDelete: Cascade)
+  category GarmentCategory
+  name     String            @default("Default")
+  entries  SizeChartEntry[]
+
+  @@unique([brandId, category])
+}
+
+model SizeChartEntry {
+  id          String    @id @default(cuid())
+  sizeChartId String
+  sizeChart   SizeChart @relation(fields: [sizeChartId], references: [id], onDelete: Cascade)
+  label       String
+  chestMin    Float?
+  chestMax    Float?
+  waistMin    Float?
+  waistMax    Float?
+  hipMin      Float?
+  hipMax      Float?
+  shoulderMin Float?
+  shoulderMax Float?
+  sortOrder   Int       @default(0)
+
+  @@unique([sizeChartId, label])
+}
+
+model Category {
+  id        String    @id @default(cuid())
+  name      String
+  slug      String
+  gender    String
+  fitType   String    @default("tops")
+  imageUrl  String?
+  sortOrder Int       @default(0)
+  products  Product[]
+
+  @@unique([gender, slug])
+}
+
+model Product {
+  id              String          @id @default(cuid())
+  name            String
+  slug            String          @unique
+  description     String?
+  overview        String?
+  price           Float
+  compareAt       Float?
+  imageUrl        String
+  imagesJson      String?
+  sizesJson       String?
+  gender          String
+  garmentCategory GarmentCategory @default(TOP)
+  fabric          String?
+  sourceUrl       String?
+  externalId      String?
+  active          Boolean         @default(true)
+  badge           String?
+  brandId         String
+  brand           Brand           @relation(fields: [brandId], references: [id], onDelete: Cascade)
+  categoryId      String
+  category        Category        @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
+  wishlist        WishlistItem[]
+
+  @@index([gender])
+  @@index([externalId])
+}
+
+model Order {
+  id        String      @id @default(cuid())
+  userId    String
+  user      User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  status    OrderStatus @default(confirmed)
+  total     Float
+  items     OrderItem[]
+  createdAt DateTime    @default(now())
+}
+
+model OrderItem {
+  id        String @id @default(cuid())
+  orderId   String
+  order     Order  @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  productId String
+  name      String
+  imageUrl  String
+  size      String
+  qty       Int
+  price     Float
+}
+
+model WishlistItem {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  productId String
+  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@unique([userId, productId])
+}
