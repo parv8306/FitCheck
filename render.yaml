@@ -1,0 +1,21 @@
+# Render Blueprint — FitCheck API (Express + Prisma + Neon)
+# Dashboard: connect repo, set DATABASE_URL to your Neon pooled URL in the UI.
+services:
+  - type: web
+    name: fitcheck-api
+    runtime: node
+    rootDir: server
+    buildCommand: npm install && npm run db:generate
+    startCommand: npm run start:prod
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: DATABASE_URL
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true
+      - key: CLIENT_URL
+        sync: false
+      - key: GOOGLE_CLIENT_ID
+        sync: false

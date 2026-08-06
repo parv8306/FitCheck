@@ -6,14 +6,24 @@ function authHeaders() {
 }
 
 async function request(path, options = {}) {
-  const res = await fetch(`${API}${path}`, {
-    ...options,
-    headers: {
-      "Content-Type": "application/json",
-      ...authHeaders(),
-      ...(options.headers || {}),
-    },
-  });
+  const url = `${API}${path}`;
+  let res;
+  try {
+    res = await fetch(url, {
+      ...options,
+      headers: {
+        "Content-Type": "application/json",
+        ...authHeaders(),
+        ...(options.headers || {}),
+      },
+    });
+  } catch (err) {
+    const hint =
+      API.includes("127.0.0.1") || API.includes("localhost")
+        ? "Site is calling a local API. Set VITE_API_URL on Vercel to your Render URL (/api) and redeploy."
+        : `Could not reach API at ${API}`;
+    throw new Error(err?.message === "Failed to fetch" ? hint : err.message);
+  }
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
     const err = new Error(data.error || "Request failed");

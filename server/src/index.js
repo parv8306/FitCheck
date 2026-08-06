@@ -13,9 +13,19 @@ import adminRoutes from "./routes/admin.js";
 const app = express();
 const PORT = Number(process.env.PORT) || 5001;
 
+const allowedOrigins = (process.env.CLIENT_URL || "http://127.0.0.1:5173")
+  .split(",")
+  .map((o) => o.trim().replace(/\/$/, ""))
+  .filter(Boolean);
+
 app.use(
   cors({
-    origin: process.env.CLIENT_URL || "http://127.0.0.1:5173",
+    origin(origin, callback) {
+      if (!origin) return callback(null, true);
+      const normalized = origin.replace(/\/$/, "");
+      if (allowedOrigins.includes(normalized)) return callback(null, true);
+      callback(new Error(`CORS blocked for origin: ${origin}`));
+    },
     credentials: true,
   })
 );
