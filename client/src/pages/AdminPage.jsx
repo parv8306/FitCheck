@@ -15,6 +15,7 @@ import { Layout } from "../components/Layout";
 import { useAuth } from "../context/AuthContext";
 import { api } from "../api/client";
 import { cn, displayBrandName, formatINR } from "../lib/utils";
+import { cmToInches, inchesToCm } from "../lib/units";
 
 const TABS = [
   { id: "products", label: "Products", icon: Package },
@@ -626,14 +627,14 @@ function ChartsPanel({ charts, brands, selectedChart, onSelect, onClose, onSaved
     setEntries(
       selectedChart.entries.map((e) => ({
         label: e.label,
-        chestMin: e.chestMin ?? "",
-        chestMax: e.chestMax ?? "",
-        waistMin: e.waistMin ?? "",
-        waistMax: e.waistMax ?? "",
-        hipMin: e.hipMin ?? "",
-        hipMax: e.hipMax ?? "",
-        shoulderMin: e.shoulderMin ?? "",
-        shoulderMax: e.shoulderMax ?? "",
+        chestMin: e.chestMin != null ? cmToInches(e.chestMin) : "",
+        chestMax: e.chestMax != null ? cmToInches(e.chestMax) : "",
+        waistMin: e.waistMin != null ? cmToInches(e.waistMin) : "",
+        waistMax: e.waistMax != null ? cmToInches(e.waistMax) : "",
+        hipMin: e.hipMin != null ? cmToInches(e.hipMin) : "",
+        hipMax: e.hipMax != null ? cmToInches(e.hipMax) : "",
+        shoulderMin: e.shoulderMin != null ? cmToInches(e.shoulderMin) : "",
+        shoulderMax: e.shoulderMax != null ? cmToInches(e.shoulderMax) : "",
         sortOrder: e.sortOrder ?? 0,
       }))
     );
@@ -660,14 +661,14 @@ function ChartsPanel({ charts, brands, selectedChart, onSelect, onClose, onSaved
         name: meta.name || "Default",
         entries: entries.map((e, i) => ({
           label: e.label,
-          chestMin: e.chestMin === "" ? null : Number(e.chestMin),
-          chestMax: e.chestMax === "" ? null : Number(e.chestMax),
-          waistMin: e.waistMin === "" ? null : Number(e.waistMin),
-          waistMax: e.waistMax === "" ? null : Number(e.waistMax),
-          hipMin: e.hipMin === "" ? null : Number(e.hipMin),
-          hipMax: e.hipMax === "" ? null : Number(e.hipMax),
-          shoulderMin: e.shoulderMin === "" ? null : Number(e.shoulderMin),
-          shoulderMax: e.shoulderMax === "" ? null : Number(e.shoulderMax),
+          chestMin: e.chestMin === "" ? null : inchesToCm(Number(e.chestMin)),
+          chestMax: e.chestMax === "" ? null : inchesToCm(Number(e.chestMax)),
+          waistMin: e.waistMin === "" ? null : inchesToCm(Number(e.waistMin)),
+          waistMax: e.waistMax === "" ? null : inchesToCm(Number(e.waistMax)),
+          hipMin: e.hipMin === "" ? null : inchesToCm(Number(e.hipMin)),
+          hipMax: e.hipMax === "" ? null : inchesToCm(Number(e.hipMax)),
+          shoulderMin: e.shoulderMin === "" ? null : inchesToCm(Number(e.shoulderMin)),
+          shoulderMax: e.shoulderMax === "" ? null : inchesToCm(Number(e.shoulderMax)),
           sortOrder: i,
         })),
       };
@@ -743,10 +744,10 @@ function ChartsPanel({ charts, brands, selectedChart, onSelect, onClose, onSaved
                 <thead className="bg-stone/60 text-[10px] font-bold uppercase tracking-wider text-muted">
                   <tr>
                     <th className="px-2 py-2">Size</th>
-                    <th className="px-2 py-2">Chest</th>
-                    <th className="px-2 py-2">Waist</th>
-                    <th className="px-2 py-2">Hip</th>
-                    <th className="px-2 py-2">Shoulder</th>
+                    <th className="px-2 py-2">Chest (in)</th>
+                    <th className="px-2 py-2">Waist (in)</th>
+                    <th className="px-2 py-2">Hip (in)</th>
+                    <th className="px-2 py-2">Shoulder (in)</th>
                   </tr>
                 </thead>
                 <tbody>

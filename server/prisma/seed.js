@@ -61,13 +61,17 @@ async function main() {
     weightKg: 68,
     gender: "neutral",
   });
+  const { chestCm, waistCm, hipCm, shoulderCm } = dims;
   await prisma.bodyProfile.create({
     data: {
       userId: demo.id,
       heightCm: 170,
       weightKg: 68,
       gender: "neutral",
-      ...dims,
+      chestCm,
+      waistCm,
+      hipCm,
+      shoulderCm,
     },
   });
 

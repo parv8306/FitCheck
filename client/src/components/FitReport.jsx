@@ -1,5 +1,6 @@
 import { CheckCircle2, AlertTriangle, HelpCircle, Ruler } from "lucide-react";
 import { cn, displayBrandName } from "../lib/utils";
+import { cmToInches, formatInchesRange } from "../lib/units";
 
 const LABEL_META = {
   PERFECT: {
@@ -47,14 +48,16 @@ const LABEL_META = {
 function DimensionBar({ dim }) {
   const style = LABEL_META[dim.label] || LABEL_META.UNKNOWN;
   const Icon = style.icon;
-  // Negative deviation → user smaller than chart → loose; positive → tight
   const clamped = Math.max(-100, Math.min(100, dim.deviationPct));
   const pointerPct = 50 + clamped / 2;
+  const isFoot = dim.dimension === "foot";
 
   return (
     <div className="space-y-2">
       <div className="flex items-center justify-between text-sm">
-        <span className="font-semibold capitalize text-ink">{dim.dimension}</span>
+        <span className="font-semibold capitalize text-ink">
+          {isFoot ? "Shoe size (UK)" : dim.dimension}
+        </span>
         <span className={cn("flex items-center gap-1 text-xs font-semibold uppercase tracking-wide", style.text)}>
           <Icon className="h-3.5 w-3.5" />
           {dim.label.charAt(0) + dim.label.slice(1).toLowerCase()}
@@ -72,10 +75,16 @@ function DimensionBar({ dim }) {
       </div>
       <div className="flex justify-between text-[11px] text-muted">
         <span>
-          You: <strong className="text-ink">{dim.userValue} cm</strong>
+          You:{" "}
+          <strong className="text-ink">
+            {isFoot ? `UK ${dim.userValue}` : `${cmToInches(dim.userValue)} in`}
+          </strong>
         </span>
         <span>
-          Size chart: <strong className="text-ink">{dim.min}–{dim.max} cm</strong>
+          Size chart:{" "}
+          <strong className="text-ink">
+            {isFoot ? `UK ${dim.min}` : formatInchesRange(dim.min, dim.max)}
+          </strong>
         </span>
       </div>
     </div>

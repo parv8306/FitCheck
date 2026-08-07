@@ -88,8 +88,10 @@ export default function ProductPage() {
   }
 
   const sizes = filterSizeLabelsForCategory(
-    catalogSizes ||
-      fit?.allSizes?.map((s) => s.sizeLabel) ||
+    (fit?.allSizes?.length
+      ? fit.allSizes.map((s) => s.sizeLabel)
+      : null) ||
+      catalogSizes ||
       (product.garmentCategory === "BOTTOM"
         ? ["28", "30", "32", "34"]
         : ["S", "M", "L", "XL"]),

@@ -30,7 +30,7 @@ function parseSizesJson(json) {
 async function scoreForUser(userId, {
   brandId,
   garmentCategory,
-  fitBias = 0.15,
+  fitBias = 0,
   productSizes = [],
   productName,
   brandName,
@@ -65,7 +65,10 @@ async function scoreForUser(userId, {
     if (filtered.length) entries = filtered;
   }
 
-  const allSizes = recommendSize(adjusted, entries, category);
+  const allSizes = recommendSize(adjusted, entries, category, {
+    heightCm: profile.heightCm,
+    gender: profile.gender,
+  });
   return {
     product: { name: productName, brand: publicBrandName(brandName), fitBias },
     garmentCategory: category,
@@ -117,7 +120,7 @@ router.post("/", protect, async (req, res) => {
       const result = await scoreForUser(req.user.id, {
         brandId: dbProduct.brandId,
         garmentCategory: dbProduct.garmentCategory,
-        fitBias: dbProduct.brand.fitBias ?? 0.15,
+        fitBias: dbProduct.brand.fitBias ?? 0,
         productSizes,
         productName: dbProduct.name,
         brandName: publicBrandName(dbProduct.brand.name),
@@ -156,7 +159,7 @@ router.post("/", protect, async (req, res) => {
     const result = await scoreForUser(req.user.id, {
       brandId: brand.id,
       garmentCategory: meta.garmentCategory,
-      fitBias: brand.fitBias ?? 0.15,
+      fitBias: brand.fitBias ?? 0,
       productSizes: meta.sizes,
       productName: meta.name,
       brandName: publicBrandName(meta.vendor || brand.name),

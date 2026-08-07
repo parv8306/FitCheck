@@ -11,6 +11,16 @@ import { publicBrandName } from "../utils/public-brand.js";
 
 const router = Router();
 
+function parseSizesJson(json) {
+  if (!json) return [];
+  try {
+    const parsed = JSON.parse(json);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
 router.get("/", protect, async (req, res) => {
   try {
     const productId = req.query.productId;
@@ -55,8 +65,15 @@ router.get("/", protect, async (req, res) => {
     const fitBias = product.brand.fitBias ?? 0;
     const adjusted = applyFitBias(measurements, fitBias);
     const category = toGarmentCategory(product.garmentCategory);
-    const chartEntries = filterSizeChartEntries(sizeChart.entries, category);
-    const allSizes = recommendSize(adjusted, chartEntries, category);
+    let chartEntries = filterSizeChartEntries(sizeChart.entries, category);
+    const productSizes = parseSizesJson(product.sizesJson);
+    if (productSizes.length) {
+      const wanted = new Set(productSizes.map((s) => String(s).toUpperCase()));
+      const filtered = chartEntries.filter((e) => wanted.has(String(e.label).toUpperCase()));
+      if (filtered.length) chartEntries = filtered;
+    }
+    const profileMeta = { heightCm: profile.heightCm, gender: profile.gender };
+    const allSizes = recommendSize(adjusted, chartEntries, category, profileMeta);
 
     res.json({
       product: {

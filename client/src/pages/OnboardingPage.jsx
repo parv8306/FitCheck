@@ -6,6 +6,7 @@ import { FitTabs } from "../components/FitTabs";
 import { api } from "../api/client";
 import { useAuth } from "../context/AuthContext";
 import { cn } from "../lib/utils";
+import { cmToInches, inchesToCm } from "../lib/units";
 
 const GENDERS = [
   { value: "neutral", label: "Neutral" },
@@ -23,7 +24,7 @@ const MEASURE_FIELDS = [
 export default function OnboardingPage() {
   const { user, refresh, setHasProfile, loading: authLoading } = useAuth();
   const nav = useNavigate();
-  const [heightCm, setHeightCm] = useState(170);
+  const [heightIn, setHeightIn] = useState(67);
   const [weightKg, setWeightKg] = useState(68);
   const [gender, setGender] = useState("neutral");
   const [profile, setProfile] = useState(null);
@@ -48,14 +49,14 @@ export default function OnboardingPage() {
       .then((d) => {
         const p = d.profile;
         setProfile(p);
-        setHeightCm(p.heightCm);
+        setHeightIn(cmToInches(p.heightCm, 0) ?? 67);
         setWeightKg(p.weightKg);
         setGender(p.gender || "neutral");
         setMeasures({
-          chestCm: p.chestCm,
-          waistCm: p.waistCm,
-          hipCm: p.hipCm,
-          shoulderCm: p.shoulderCm,
+          chestCm: cmToInches(p.chestCm) ?? "",
+          waistCm: cmToInches(p.waistCm) ?? "",
+          hipCm: cmToInches(p.hipCm) ?? "",
+          shoulderCm: cmToInches(p.shoulderCm) ?? "",
         });
       })
       .catch(() => {})
@@ -111,16 +112,16 @@ export default function OnboardingPage() {
     setSaving(true);
     try {
       const data = await api.saveProfile({
-        heightCm: Number(heightCm),
+        heightCm: inchesToCm(Number(heightIn)),
         weightKg: Number(weightKg),
         gender,
       });
       setProfile(data.profile);
       setMeasures({
-        chestCm: data.profile.chestCm,
-        waistCm: data.profile.waistCm,
-        hipCm: data.profile.hipCm,
-        shoulderCm: data.profile.shoulderCm,
+        chestCm: cmToInches(data.profile.chestCm) ?? "",
+        waistCm: cmToInches(data.profile.waistCm) ?? "",
+        hipCm: cmToInches(data.profile.hipCm) ?? "",
+        shoulderCm: cmToInches(data.profile.shoulderCm) ?? "",
       });
       setEditing(false);
       setHasProfile(true);
@@ -138,13 +139,13 @@ export default function OnboardingPage() {
     setSaving(true);
     try {
       const data = await api.saveProfile({
-        heightCm: Number(heightCm),
+        heightCm: inchesToCm(Number(heightIn)),
         weightKg: Number(weightKg),
         gender,
-        chestCm: Number(measures.chestCm),
-        waistCm: Number(measures.waistCm),
-        hipCm: Number(measures.hipCm),
-        shoulderCm: Number(measures.shoulderCm),
+        chestCm: inchesToCm(Number(measures.chestCm)),
+        waistCm: inchesToCm(Number(measures.waistCm)),
+        hipCm: inchesToCm(Number(measures.hipCm)),
+        shoulderCm: inchesToCm(Number(measures.shoulderCm)),
       });
       setProfile(data.profile);
       setEditing(false);
@@ -172,8 +173,8 @@ export default function OnboardingPage() {
             Know your size
           </h1>
           <p className="mt-3 max-w-md text-sm leading-relaxed text-muted">
-            We estimate chest, waist, hip & shoulder from height and weight. Tweak anything by hand
-            after — your call.
+            We estimate chest, waist, hip & shoulder from height and weight (all in inches). Tweak
+            anything by hand after — your call.
           </p>
         </div>
 
@@ -188,15 +189,16 @@ export default function OnboardingPage() {
           <div className="grid gap-4 sm:grid-cols-2">
             <label className="block">
               <span className="text-[10px] font-bold uppercase tracking-[0.16em] text-muted">
-                Height (cm)
+                Height (in)
               </span>
               <input
                 type="number"
-                min={100}
-                max={250}
+                min={39}
+                max={98}
+                step={1}
                 className="mt-1.5 w-full rounded-2xl border border-line bg-stone px-4 py-3.5 text-base font-semibold outline-none transition focus:border-accent focus:ring-2 focus:ring-accent/20"
-                value={heightCm}
-                onChange={(e) => setHeightCm(e.target.value)}
+                value={heightIn}
+                onChange={(e) => setHeightIn(e.target.value)}
                 required
               />
             </label>
@@ -277,10 +279,10 @@ export default function OnboardingPage() {
                   onClick={() => {
                     setEditing(false);
                     setMeasures({
-                      chestCm: profile.chestCm,
-                      waistCm: profile.waistCm,
-                      hipCm: profile.hipCm,
-                      shoulderCm: profile.shoulderCm,
+                      chestCm: cmToInches(profile.chestCm) ?? "",
+                      waistCm: cmToInches(profile.waistCm) ?? "",
+                      hipCm: cmToInches(profile.hipCm) ?? "",
+                      shoulderCm: cmToInches(profile.shoulderCm) ?? "",
                     });
                     setError("");
                   }}
@@ -302,8 +304,8 @@ export default function OnboardingPage() {
                       {f.label}
                     </p>
                     <p className="mt-1 font-display text-2xl font-extrabold tabular-nums text-ink">
-                      {profile[f.key]}
-                      <span className="ml-0.5 text-sm font-semibold text-muted">cm</span>
+                      {cmToInches(profile[f.key])}
+                      <span className="ml-0.5 text-sm font-semibold text-muted">in</span>
                     </p>
                   </div>
                 ))}
@@ -322,6 +324,8 @@ export default function OnboardingPage() {
                       <input
                         type="number"
                         step="0.1"
+                        min={10}
+                        max={80}
                         className="mt-1.5 w-full rounded-xl border border-line bg-paper px-3 py-2.5 text-sm font-semibold outline-none focus:border-accent focus:ring-2 focus:ring-accent/20"
                         value={measures[f.key]}
                         onChange={(e) =>
@@ -329,6 +333,7 @@ export default function OnboardingPage() {
                         }
                         required
                       />
+                      <span className="mt-0.5 text-[10px] text-muted">inches</span>
                     </label>
                   ))}
                 </div>

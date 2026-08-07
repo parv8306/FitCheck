@@ -44,7 +44,7 @@ export function filterSizeLabelsForCategory(sizes, category) {
 function scoreDimension(dimension, userValue, min, max) {
   if (userValue == null || min == null || max == null) return null;
   const mid = (min + max) / 2;
-  const halfRange = (max - min) / 2 || 1;
+  const halfRange = (max - min) / 2 || Math.max(mid * 0.05, 2);
   let deviationPct;
   if (userValue < min) deviationPct = ((userValue - min) / halfRange) * 100;
   else if (userValue > max) deviationPct = ((userValue - max) / halfRange) * 100;
@@ -54,11 +54,87 @@ function scoreDimension(dimension, userValue, min, max) {
   let label;
   if (abs <= 10) label = "PERFECT";
   else if (abs <= 25) label = "GOOD";
-  // User smaller than garment → loose; user larger → tight
   else if (deviationPct < 0) label = "LOOSE";
   else label = "TIGHT";
 
   return { dimension, userValue, min, max, deviationPct, label };
+}
+
+function parseUkShoeSize(label) {
+  const raw = String(label ?? "").trim();
+  const match = raw.match(/UK\s*(\d{1,2}(?:\.\d)?)/i);
+  if (match) return Number(match[1]);
+  if (/^\d{1,2}(?:\.\d)?$/.test(raw)) {
+    const n = Number(raw);
+    if (n >= 3 && n <= 15) return n;
+  }
+  return null;
+}
+
+/** Rough UK shoe size from height — used when charts have labels only. */
+export function estimateUkShoeSize(heightCm, gender = "neutral") {
+  if (!heightCm) return 8;
+  const male = gender === "male" || gender === "men";
+  const female = gender === "female" || gender === "women";
+  const base = male
+    ? (heightCm - 130) / 6.5
+    : female
+      ? (heightCm - 125) / 6.3
+      : (heightCm - 127.5) / 6.4;
+  return Math.round(Math.max(4, Math.min(13, base)));
+}
+
+function scoreFootwearEntry(userUk, entry) {
+  const uk = parseUkShoeSize(entry.label);
+  if (uk == null) {
+    return {
+      sizeLabel: entry.label,
+      sortOrder: entry.sortOrder ?? 0,
+      overallLabel: "UNKNOWN",
+      overallScore: 0,
+      confidence: 0,
+      dimensions: [],
+    };
+  }
+
+  const diff = userUk - uk;
+  const abs = Math.abs(diff);
+  let overallLabel;
+  let overallScore;
+  if (abs === 0) {
+    overallLabel = "PERFECT";
+    overallScore = 100;
+  } else if (abs === 1) {
+    overallLabel = "GOOD";
+    overallScore = 75;
+  } else if (diff > 0) {
+    overallLabel = "TIGHT";
+    overallScore = 40;
+  } else {
+    overallLabel = "LOOSE";
+    overallScore = 40;
+  }
+
+  const dimLabel =
+    abs === 0 ? "PERFECT" : abs === 1 ? "GOOD" : diff > 0 ? "TIGHT" : "LOOSE";
+
+  return {
+    sizeLabel: entry.label,
+    sortOrder: entry.sortOrder ?? 0,
+    overallLabel,
+    overallScore,
+    confidence: 1,
+    dimensions: [
+      {
+        dimension: "foot",
+        userValue: userUk,
+        min: uk,
+        max: uk,
+        deviationPct: diff * 50,
+        label: dimLabel,
+      },
+    ],
+  };
 }
 
 function labelToScore(label) {
@@ -104,6 +180,7 @@ export function scoreSizeEntry(user, entry, category) {
 
   return {
     sizeLabel: entry.label,
+    sortOrder: entry.sortOrder ?? 0,
     overallLabel,
     overallScore,
     confidence,
@@ -111,10 +188,17 @@ export function scoreSizeEntry(user, entry, category) {
   };
 }
 
-export function recommendSize(user, sizeChart, category) {
+export function recommendSize(user, sizeChart, category, profileMeta = {}) {
+  const cat = toGarmentCategory(category);
+  if (cat === "FOOTWEAR") {
+    const userUk = estimateUkShoeSize(profileMeta.heightCm, profileMeta.gender);
+    return sizeChart
+      .map((entry) => scoreFootwearEntry(userUk, entry))
+      .sort((a, b) => b.overallScore - a.overallScore || a.sortOrder - b.sortOrder);
+  }
   return sizeChart
     .map((entry) => scoreSizeEntry(user, entry, category))
-    .sort((a, b) => b.overallScore - a.overallScore);
+    .sort((a, b) => b.overallScore - a.overallScore || a.sortOrder - b.sortOrder);
 }
 
 /** Negative fitBias = brand runs small → size up (inflate user cm slightly). */
