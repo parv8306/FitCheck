@@ -41,6 +41,11 @@ body {
   padding-bottom: env(safe-area-inset-bottom);
 }
 
+img,
+video {
+  max-width: 100%;
+}
+
 /* Subtle editorial grain */
 .app-shell {
   background-color: var(--color-paper);

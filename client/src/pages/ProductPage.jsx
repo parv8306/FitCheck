@@ -118,7 +118,7 @@ export default function ProductPage() {
 
   return (
     <Layout>
-      <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6">
+      <div className="mx-auto w-full min-w-0 max-w-7xl px-4 py-10 sm:px-6">
         <nav className="mb-6 flex flex-wrap items-center gap-1.5 text-xs text-muted" aria-label="Breadcrumb">
           <Link to="/" className="rounded-full px-2.5 py-1 transition hover:bg-stone hover:text-ink">
             Home
@@ -143,10 +143,12 @@ export default function ProductPage() {
           )}
         </nav>
 
-        <div className="grid gap-8 lg:grid-cols-2 lg:gap-12 lg:items-start">
-          <ProductImageGallery images={images} alt={product.name} />
+        <div className="grid min-w-0 gap-8 lg:grid-cols-2 lg:items-start lg:gap-12">
+          <div className="min-w-0 w-full max-w-full">
+            <ProductImageGallery images={images} alt={product.name} />
+          </div>
 
-          <div className="space-y-6 lg:sticky lg:top-24">
+          <div className="min-w-0 space-y-6 lg:sticky lg:top-24">
             <ProductInfoHeader product={product} />
             <ProductDetailsPanel product={product} />
 

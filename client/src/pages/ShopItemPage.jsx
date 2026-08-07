@@ -127,7 +127,9 @@ export default function ShopItemPage() {
           <img
             src={product.imageUrl}
             alt={product.name}
-            className="h-full w-full object-cover"
+            className="block h-full w-full max-w-full object-cover"
+            loading="lazy"
+            decoding="async"
           />
         </div>
 

@@ -27,8 +27,9 @@ export function ProductCard({ product, searchQuery }) {
           <img
             src={product.imageUrl}
             alt={product.name}
-            className="h-full w-full object-cover transition duration-500 group-hover:scale-[1.03]"
+            className="block h-full w-full max-w-full object-cover transition duration-500 group-hover:scale-[1.03]"
             loading="lazy"
+            decoding="async"
           />
           <div className="absolute inset-0 bg-gradient-to-t from-deep/50 via-transparent to-transparent opacity-0 transition-opacity duration-300 group-hover:opacity-100" />
           {product.badge && (

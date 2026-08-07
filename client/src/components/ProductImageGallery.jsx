@@ -46,26 +46,29 @@ export function ProductImageGallery({ images, alt, className }) {
   const showControls = count > 1;
 
   return (
-    <div className={cn("space-y-3", className)}>
-      <div className="relative">
+    <div className={cn("w-full min-w-0 max-w-full space-y-3", className)}>
+      <div className="relative w-full min-w-0 max-w-full overflow-hidden">
         <div
           ref={mainRef}
           onScroll={onMainScroll}
-          className="scrollbar-thin flex aspect-[3/4] snap-x snap-mandatory overflow-x-auto overflow-y-hidden rounded-2xl bg-stone ring-1 ring-line/60"
+          className="scrollbar-thin flex w-full max-w-full aspect-[4/5] max-h-[min(72vh,520px)] snap-x snap-mandatory overflow-x-auto overflow-y-hidden rounded-2xl bg-stone ring-1 ring-line/60 sm:aspect-[3/4] sm:max-h-[min(80vh,720px)] lg:max-h-none"
           style={{ WebkitOverflowScrolling: "touch" }}
           aria-label="Product images"
         >
           {images.map((src, i) => (
             <div
               key={`${src}-${i}`}
-              className="relative h-full w-full shrink-0 snap-center snap-always"
+              className="relative h-full min-w-full shrink-0 grow-0 basis-full snap-center snap-always overflow-hidden"
+              style={{ flexBasis: "100%" }}
               aria-hidden={i !== active}
             >
               <img
                 src={src}
                 alt={i === 0 ? alt : `${alt} — view ${i + 1}`}
-                className="h-full w-full object-cover"
+                className="block h-full w-full max-w-full object-cover object-center"
                 draggable={false}
+                loading={i === 0 ? "eager" : "lazy"}
+                decoding="async"
               />
             </div>
           ))}
@@ -108,7 +111,7 @@ export function ProductImageGallery({ images, alt, className }) {
       </div>
 
       {showControls && (
-        <div className="relative">
+        <div className="relative w-full min-w-0 max-w-full overflow-hidden">
           <button
             type="button"
             aria-label="Scroll thumbnails left"
@@ -145,7 +148,14 @@ export function ProductImageGallery({ images, alt, className }) {
                     : "ring-transparent opacity-65 hover:opacity-100"
                 )}
               >
-                <img src={src} alt="" className="h-full w-full object-cover" draggable={false} />
+                <img
+                  src={src}
+                  alt=""
+                  className="block h-full w-full max-w-full object-cover"
+                  draggable={false}
+                  loading="lazy"
+                  decoding="async"
+                />
               </button>
             ))}
           </div>
