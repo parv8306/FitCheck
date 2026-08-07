@@ -85,7 +85,7 @@ export function Layout({ children }) {
   const initial = (user?.name || user?.email || "U").charAt(0).toUpperCase();
 
   return (
-    <div className="min-h-screen text-ink">
+    <div className="min-h-screen w-full min-w-0 overflow-x-hidden text-ink">
       <div className="overflow-hidden bg-gradient-to-r from-deep via-[#1a0a10] to-deep py-2 text-paper">
         <div className="marquee-track gap-8 whitespace-nowrap text-[10px] font-semibold uppercase tracking-[0.2em] sm:gap-10 sm:text-[11px]">
           {[0, 1].map((copy) => (
@@ -386,7 +386,7 @@ export function Layout({ children }) {
         )}
       </header>
 
-      <main className="pb-nav">{children}</main>
+      <main className="w-full min-w-0 pb-nav">{children}</main>
 
       <nav
         className="fixed inset-x-0 bottom-0 z-50 border-t border-line bg-paper/95 backdrop-blur-xl sm:hidden"

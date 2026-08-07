@@ -43,12 +43,12 @@ export default function LoginPage() {
 
   return (
     <Layout>
-      <div className="mx-auto max-w-md px-4 py-16">
+      <div className="mx-auto w-full min-w-0 max-w-md px-4 py-16">
         <h1 className="font-display text-4xl text-ink">Sign in</h1>
         <p className="mt-2 text-sm text-muted">Welcome back — pick up where you left off.</p>
 
         {googleEnabled && (
-          <div className="mt-8 space-y-4">
+          <div className="mt-8 w-full min-w-0 space-y-4">
             <GoogleSignInButton
               onSuccess={onGoogleSuccess}
               onError={setError}

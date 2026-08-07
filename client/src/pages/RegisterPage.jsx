@@ -44,11 +44,11 @@ export default function RegisterPage() {
 
   return (
     <Layout>
-      <div className="mx-auto max-w-md px-4 py-16">
+      <div className="mx-auto w-full min-w-0 max-w-md px-4 py-16">
         <h1 className="font-display text-4xl text-ink">Create account</h1>
 
         {googleEnabled && (
-          <div className="mt-8 space-y-4">
+          <div className="mt-8 w-full min-w-0 space-y-4">
             <GoogleSignInButton
               onSuccess={onGoogleSuccess}
               onError={setError}

@@ -4,3 +4,5 @@ dist
 .DS_Store
 server/src/generated
 *.log
+.vercel
+.env*

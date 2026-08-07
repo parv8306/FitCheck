@@ -38,12 +38,13 @@ function parseImages(product) {
 export default function ProductPage() {
   const { slug } = useParams();
   const { user, hasProfile } = useAuth();
-  const { addItem } = useCart();
+  const { addItem, maxItemQty } = useCart();
   const [product, setProduct] = useState(null);
   const [fit, setFit] = useState(null);
   const [size, setSize] = useState("");
   const [error, setError] = useState("");
   const [added, setAdded] = useState(false);
+  const [limitMsg, setLimitMsg] = useState("");
 
   useEffect(() => {
     api
@@ -97,7 +98,7 @@ export default function ProductPage() {
 
   function handleAdd() {
     if (!size) return;
-    addItem({
+    const ok = addItem({
       productId: product.id,
       slug: product.slug,
       name: product.name,
@@ -105,8 +106,14 @@ export default function ProductPage() {
       imageUrl: product.imageUrl,
       size,
     });
-    setAdded(true);
-    setTimeout(() => setAdded(false), 2000);
+    if (ok) {
+      setLimitMsg("");
+      setAdded(true);
+      setTimeout(() => setAdded(false), 2000);
+    } else {
+      setAdded(false);
+      setLimitMsg(`Maximum ${maxItemQty} of this item per size in your bag.`);
+    }
   }
 
   return (
@@ -206,6 +213,8 @@ export default function ProductPage() {
               >
                 {added ? "Added to bag" : "Add to bag"}
               </button>
+              {limitMsg && <p className="text-center text-sm text-vibrant">{limitMsg}</p>}
+              <p className="text-center text-[11px] text-muted">Up to {maxItemQty} per size.</p>
             </div>
           </div>
         </div>
