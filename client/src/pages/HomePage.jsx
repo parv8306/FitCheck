@@ -23,21 +23,46 @@ function discountPct(product) {
   return (product.compareAt - product.price) / product.compareAt;
 }
 
-function pickNewDrops(products, limit = 8) {
-  return dedupeBySlug(products).slice(0, limit);
+function pickNewDrops(menPool, womenPool, limit = 8) {
+  const men = dedupeBySlug(menPool);
+  const women = dedupeBySlug(womenPool);
+  const mixed = [];
+  const max = Math.max(men.length, women.length);
+  for (let i = 0; i < max && mixed.length < limit; i++) {
+    if (i < men.length) mixed.push(men[i]);
+    if (i < women.length && mixed.length < limit) mixed.push(women[i]);
+  }
+  return dedupeBySlug(mixed).slice(0, limit);
 }
 
-function pickBestsellers(pool, excludeSlugs, limit = 8) {
+function pickBestsellers(menPool, womenPool, excludeSlugs, limit = 8) {
   const excluded = new Set(excludeSlugs);
-  const candidates = dedupeBySlug(pool).filter((p) => !excluded.has(p.slug));
 
-  const onSale = candidates
-    .filter((p) => p.compareAt != null && p.compareAt > p.price)
-    .sort((a, b) => discountPct(b) - discountPct(a));
+  function topDeals(pool, take) {
+    return dedupeBySlug(pool)
+      .filter((p) => !excluded.has(p.slug))
+      .filter((p) => p.compareAt != null && p.compareAt > p.price)
+      .sort((a, b) => discountPct(b) - discountPct(a))
+      .slice(0, take);
+  }
 
-  if (onSale.length >= 4) return onSale.slice(0, limit);
+  const menDeals = topDeals(menPool, 6);
+  const womenDeals = topDeals(womenPool, 6);
+  const mixed = [];
+  const max = Math.max(menDeals.length, womenDeals.length);
+  for (let i = 0; i < max && mixed.length < limit; i++) {
+    if (i < menDeals.length) mixed.push(menDeals[i]);
+    if (i < womenDeals.length && mixed.length < limit) mixed.push(womenDeals[i]);
+  }
 
-  return candidates.slice(0, limit);
+  if (mixed.length >= 4) return dedupeBySlug(mixed).slice(0, limit);
+
+  const fallback = dedupeBySlug([...menPool, ...womenPool])
+    .filter((p) => !excluded.has(p.slug))
+    .filter((p) => p.garmentCategory === "OUTERWEAR" || p.garmentCategory === "TOP")
+    .slice(4, 4 + limit);
+
+  return dedupeBySlug([...mixed, ...fallback]).slice(0, limit);
 }
 
 function HeroFeaturePanel({ products, fallbackImage }) {
@@ -130,15 +155,23 @@ export default function HomePage() {
     let cancelled = false;
     async function load() {
       try {
-        const [recentRes, poolRes, catsRes] = await Promise.all([
-          api.products({ take: 24 }),
-          api.products({ take: 200 }),
+        const [menRecentRes, womenRecentRes, menPoolRes, womenPoolRes, catsRes] = await Promise.all([
+          api.products({ take: 16, gender: "men" }),
+          api.products({ take: 16, gender: "women" }),
+          api.products({ take: 120, gender: "men" }),
+          api.products({ take: 120, gender: "women" }),
           api.categories(),
         ]);
         if (cancelled) return;
-        const pool = poolRes.products || [];
-        const news = pickNewDrops(recentRes.products || pool);
-        const bests = pickBestsellers(pool, news.map((p) => p.slug));
+        const news = pickNewDrops(
+          menRecentRes.products || [],
+          womenRecentRes.products || []
+        );
+        const bests = pickBestsellers(
+          menPoolRes.products || [],
+          womenPoolRes.products || [],
+          news.map((p) => p.slug)
+        );
         setNewDrops(news);
         setBestsellers(bests);
         setCategories(catsRes.categories || []);

@@ -144,6 +144,28 @@ function labelToScore(label) {
   return 0;
 }
 
+function resolveOverallLabel(dimensions, weights, overallScore) {
+  const weightedDims = dimensions.filter((d) => (weights[d.dimension] ?? 0) > 0);
+  if (!weightedDims.length) return "UNKNOWN";
+
+  if (overallScore >= 85) return "PERFECT";
+  if (overallScore >= 65) return "GOOD";
+
+  const tight = weightedDims.filter((d) => d.label === "TIGHT").length;
+  const loose = weightedDims.filter((d) => d.label === "LOOSE").length;
+
+  // Mixed fit (e.g. loose waist + tight hip on a larger size) should not read as overall tight.
+  if (tight > 0 && loose > 0) return "GOOD";
+  if (tight > 0) return "TIGHT";
+  if (loose > 0) return "LOOSE";
+
+  const net = weightedDims.reduce(
+    (sum, d) => sum + d.deviationPct * (weights[d.dimension] ?? 0),
+    0
+  );
+  return net < 0 ? "LOOSE" : "TIGHT";
+}
+
 export function scoreSizeEntry(user, entry, category) {
   const weights = CATEGORY_WEIGHTS[category] || CATEGORY_WEIGHTS.TOP;
   const dimensions = [
@@ -167,15 +189,7 @@ export function scoreSizeEntry(user, entry, category) {
 
   let overallLabel = "UNKNOWN";
   if (weightSum > 0) {
-    if (overallScore >= 85) overallLabel = "PERFECT";
-    else if (overallScore >= 65) overallLabel = "GOOD";
-    else {
-      const net = dimensions.reduce(
-        (sum, d) => sum + d.deviationPct * (weights[d.dimension] ?? 0),
-        0
-      );
-      overallLabel = net < 0 ? "LOOSE" : "TIGHT";
-    }
+    overallLabel = resolveOverallLabel(dimensions, weights, overallScore);
   }
 
   return {
