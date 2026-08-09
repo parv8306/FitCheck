@@ -55,6 +55,15 @@ export function FitAssistant({ productId, productName }) {
     inputRef.current?.focus();
   }
 
+  function onKeyDown(e) {
+    if (e.key === "Enter" && !e.shiftKey) {
+      e.preventDefault();
+      if (!loading && question.trim()) {
+        e.currentTarget.form?.requestSubmit();
+      }
+    }
+  }
+
   return (
     <div className="rounded-2xl border border-line bg-stone/40 p-4">
       <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.16em] text-muted">
@@ -83,6 +92,7 @@ export function FitAssistant({ productId, productName }) {
           ref={inputRef}
           value={question}
           onChange={(e) => setQuestion(e.target.value)}
+          onKeyDown={onKeyDown}
           placeholder="e.g. I have a 32 waist — will size M work?"
           rows={1}
           className="min-h-[2.75rem] w-full resize-none overflow-hidden rounded-xl border border-line bg-paper px-3 py-2.5 text-sm leading-relaxed text-ink placeholder:text-muted focus:border-accent focus:outline-none"
