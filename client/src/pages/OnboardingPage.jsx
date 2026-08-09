@@ -324,7 +324,7 @@ export default function OnboardingPage() {
             {!editing && profile && (
               <div className="mt-4 rounded-xl bg-paper/60 px-4 py-3 text-sm ring-1 ring-line/80">
                 <span className="text-[10px] font-bold uppercase tracking-wider text-muted">Height </span>
-                <span className="font-semibold text-ink">
+                <span className="font-sans text-sm font-semibold tabular-nums text-ink">
                   {formatLength(profile.heightCm, unitMode, 0)}
                 </span>
               </div>
@@ -340,7 +340,7 @@ export default function OnboardingPage() {
                     <p className="text-[10px] font-bold uppercase tracking-wider text-muted">
                       {f.label}
                     </p>
-                    <p className="mt-1 font-display text-2xl font-extrabold tabular-nums text-ink">
+                    <p className="mt-1 text-lg font-semibold tabular-nums text-ink sm:text-xl">
                       {unitMode === "cm"
                         ? formatLength(profile[f.key], "cm")
                         : unitMode === "both"
