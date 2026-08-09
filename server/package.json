@@ -6,7 +6,8 @@
   "scripts": {
     "dev": "tsx watch src/index.js",
     "start": "tsx src/index.js",
-    "start:prod": "prisma migrate deploy && tsx src/index.js",
+    "start:prod": "tsx src/index.js",
+    "db:migrate:prod": "node scripts/migrate-deploy.js",
     "seed": "tsx prisma/seed.js",
     "seed:fresh": "SEED_FRESH=1 tsx prisma/seed.js",
     "db:migrate": "prisma migrate deploy",
