@@ -9,62 +9,6 @@ import { cn } from "../lib/utils";
 
 const HERO_SLIDE_MS = 4500;
 
-function dedupeBySlug(products) {
-  const seen = new Set();
-  return products.filter((p) => {
-    if (!p?.slug || seen.has(p.slug)) return false;
-    seen.add(p.slug);
-    return true;
-  });
-}
-
-function discountPct(product) {
-  if (!product?.compareAt || product.compareAt <= product.price) return 0;
-  return (product.compareAt - product.price) / product.compareAt;
-}
-
-function pickNewDrops(menPool, womenPool, limit = 8) {
-  const men = dedupeBySlug(menPool);
-  const women = dedupeBySlug(womenPool);
-  const mixed = [];
-  const max = Math.max(men.length, women.length);
-  for (let i = 0; i < max && mixed.length < limit; i++) {
-    if (i < men.length) mixed.push(men[i]);
-    if (i < women.length && mixed.length < limit) mixed.push(women[i]);
-  }
-  return dedupeBySlug(mixed).slice(0, limit);
-}
-
-function pickBestsellers(menPool, womenPool, excludeSlugs, limit = 8) {
-  const excluded = new Set(excludeSlugs);
-
-  function topDeals(pool, take) {
-    return dedupeBySlug(pool)
-      .filter((p) => !excluded.has(p.slug))
-      .filter((p) => p.compareAt != null && p.compareAt > p.price)
-      .sort((a, b) => discountPct(b) - discountPct(a))
-      .slice(0, take);
-  }
-
-  const menDeals = topDeals(menPool, 6);
-  const womenDeals = topDeals(womenPool, 6);
-  const mixed = [];
-  const max = Math.max(menDeals.length, womenDeals.length);
-  for (let i = 0; i < max && mixed.length < limit; i++) {
-    if (i < menDeals.length) mixed.push(menDeals[i]);
-    if (i < womenDeals.length && mixed.length < limit) mixed.push(womenDeals[i]);
-  }
-
-  if (mixed.length >= 4) return dedupeBySlug(mixed).slice(0, limit);
-
-  const fallback = dedupeBySlug([...menPool, ...womenPool])
-    .filter((p) => !excluded.has(p.slug))
-    .filter((p) => p.garmentCategory === "OUTERWEAR" || p.garmentCategory === "TOP")
-    .slice(4, 4 + limit);
-
-  return dedupeBySlug([...mixed, ...fallback]).slice(0, limit);
-}
-
 function HeroFeaturePanel({ products, fallbackImage }) {
   const slides = useMemo(() => {
     const fromCatalog = products.filter((p) => p?.imageUrl);
@@ -155,23 +99,20 @@ export default function HomePage() {
     let cancelled = false;
     async function load() {
       try {
-        const [menRecentRes, womenRecentRes, menPoolRes, womenPoolRes, catsRes] = await Promise.all([
-          api.products({ take: 16, gender: "men" }),
-          api.products({ take: 16, gender: "women" }),
-          api.products({ take: 120, gender: "men" }),
-          api.products({ take: 120, gender: "women" }),
+        const [featuredRes, newRes, bestRes, catsRes] = await Promise.all([
+          api.products({ take: 16 }),
+          api.products({ badge: "NEW DROP", take: 8 }),
+          api.products({ badge: "BESTSELLER", take: 8 }),
           api.categories(),
         ]);
         if (cancelled) return;
-        const news = pickNewDrops(
-          menRecentRes.products || [],
-          womenRecentRes.products || []
-        );
-        const bests = pickBestsellers(
-          menPoolRes.products || [],
-          womenPoolRes.products || [],
-          news.map((p) => p.slug)
-        );
+        const featured = featuredRes.products || [];
+        const news = newRes.products?.length ? newRes.products : featured.slice(0, 8);
+        const bests = bestRes.products?.length
+          ? bestRes.products
+          : featured.slice(8, 16).length
+            ? featured.slice(8, 16)
+            : featured.slice(0, 8);
         setNewDrops(news);
         setBestsellers(bests);
         setCategories(catsRes.categories || []);
