@@ -3,10 +3,9 @@ import { Link, Navigate, useParams, useSearchParams } from "react-router-dom";
 import { api } from "../api/client";
 import { Layout } from "../components/Layout";
 import { ProductCard } from "../components/ProductCard";
-import { cn } from "../lib/utils";
+import { cn, productMatchesSearch } from "../lib/utils";
 
 const VALID_GENDERS = new Set(["men", "women"]);
-const PAGE_SIZE = 48;
 
 export default function ShopPage() {
   const { gender: genderParam, category: categoryParam } = useParams();
@@ -23,10 +22,7 @@ export default function ShopPage() {
 
   const [categories, setCategories] = useState([]);
   const [products, setProducts] = useState([]);
-  const [pagination, setPagination] = useState(null);
-  const [page, setPage] = useState(1);
   const [loading, setLoading] = useState(true);
-  const [loadingMore, setLoadingMore] = useState(false);
 
   // Legacy links like /shop?category=tops → /shop/men/tops (or women if specified)
   const legacyCategory = searchParams.get("category");
@@ -52,17 +48,10 @@ export default function ShopPage() {
   }, [gender]);
 
   useEffect(() => {
-    setPage(1);
+    setLoading(true);
     setProducts([]);
-    setPagination(null);
-  }, [gender, category, searchQuery]);
 
-  useEffect(() => {
-    const isFirstPage = page === 1;
-    if (isFirstPage) setLoading(true);
-    else setLoadingMore(true);
-
-    const params = { page, limit: PAGE_SIZE };
+    const params = { take: 500 };
     if (gender) params.gender = gender;
     if (category) params.category = category;
     if (searchQuery) params.q = searchQuery;
@@ -70,18 +59,15 @@ export default function ShopPage() {
     api
       .products(params)
       .then((d) => {
-        const list = d.products || [];
-        setProducts((prev) => (isFirstPage ? list : [...prev, ...list]));
-        setPagination(d.pagination || null);
+        let list = d.products || [];
+        if (searchQuery) {
+          list = list.filter((p) => productMatchesSearch(p, searchQuery));
+        }
+        setProducts(list);
       })
-      .catch(() => {
-        if (isFirstPage) setProducts([]);
-      })
-      .finally(() => {
-        if (isFirstPage) setLoading(false);
-        else setLoadingMore(false);
-      });
-  }, [gender, category, searchQuery, page]);
+      .catch(() => setProducts([]))
+      .finally(() => setLoading(false));
+  }, [gender, category, searchQuery]);
 
   function setSearchGender(next) {
     const params = new URLSearchParams();
@@ -129,9 +115,7 @@ export default function ShopPage() {
                     ? "Searching catalog…"
                     : products.length === 0
                       ? "No exact matches yet"
-                      : `${pagination?.total ?? products.length} style${
-                          (pagination?.total ?? products.length) === 1 ? "" : "s"
-                        } in name or category`}
+                      : `${products.length} style${products.length === 1 ? "" : "s"} in name or category`}
                   {gender ? (
                     <span className="font-semibold text-ink">
                       {" "}
@@ -237,8 +221,7 @@ export default function ShopPage() {
           <>
             {!isSearch && (
               <p className="mt-6 text-xs text-muted">
-                {pagination?.total ?? products.length} style
-                {(pagination?.total ?? products.length) === 1 ? "" : "s"}
+                {products.length} style{products.length === 1 ? "" : "s"}
                 {activeCategory
                   ? ` · ${activeCategory.gender} ${activeCategory.name}`
                   : category
@@ -263,18 +246,6 @@ export default function ShopPage() {
                 />
               ))}
             </div>
-            {pagination?.hasMore && (
-              <div className="mt-10 flex justify-center">
-                <button
-                  type="button"
-                  disabled={loadingMore}
-                  onClick={() => setPage((p) => p + 1)}
-                  className="rounded-full border border-deep bg-deep px-8 py-3 text-[10px] font-bold uppercase tracking-wider text-paper transition hover:bg-ink disabled:opacity-60"
-                >
-                  {loadingMore ? "Loading…" : "Load more"}
-                </button>
-              </div>
-            )}
           </>
         )}
       </div>
