@@ -5,6 +5,8 @@ import { Layout } from "../components/Layout";
 import { ProductCard } from "../components/ProductCard";
 import { cn } from "../lib/utils";
 
+const PAGE_SIZE = 48;
+
 export default function ShopAllPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const navigate = useNavigate();
@@ -12,22 +14,41 @@ export default function ShopAllPage() {
   const genderParam = searchParams.get("gender");
   const gender = genderParam === "men" || genderParam === "women" ? genderParam : "";
   const [products, setProducts] = useState([]);
+  const [pagination, setPagination] = useState(null);
+  const [page, setPage] = useState(1);
   const [loading, setLoading] = useState(true);
+  const [loadingMore, setLoadingMore] = useState(false);
 
   useEffect(() => {
-    setLoading(true);
-    const params = { take: 200 };
-    if (q) {
-      params.q = q;
-      params.shuffle = "0";
-    }
+    setPage(1);
+    setProducts([]);
+    setPagination(null);
+  }, [q, gender]);
+
+  useEffect(() => {
+    const isFirstPage = page === 1;
+    if (isFirstPage) setLoading(true);
+    else setLoadingMore(true);
+
+    const params = { page, limit: PAGE_SIZE };
+    if (q) params.q = q;
     if (gender) params.gender = gender;
+
     api
       .products(params)
-      .then((d) => setProducts(d.products || []))
-      .catch(() => setProducts([]))
-      .finally(() => setLoading(false));
-  }, [q, gender]);
+      .then((d) => {
+        const list = d.products || [];
+        setProducts((prev) => (isFirstPage ? list : [...prev, ...list]));
+        setPagination(d.pagination || null);
+      })
+      .catch(() => {
+        if (isFirstPage) setProducts([]);
+      })
+      .finally(() => {
+        if (isFirstPage) setLoading(false);
+        else setLoadingMore(false);
+      });
+  }, [q, gender, page]);
 
   const grouped = useMemo(() => {
     if (q) return null;
@@ -52,6 +73,8 @@ export default function ShopAllPage() {
     setSearchParams(nextParams);
   }
 
+  const totalCount = pagination?.total ?? products.length;
+
   return (
     <Layout>
       <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6">
@@ -69,7 +92,7 @@ export default function ShopAllPage() {
         </h1>
         <p className="mt-3 max-w-xl text-sm text-muted">
           {q
-            ? `${products.length} style${products.length === 1 ? "" : "s"}${
+            ? `${totalCount} style${totalCount === 1 ? "" : "s"}${
                 gender ? ` in ${gender}` : ""
               } matched`
             : "Browse by category — every item includes sizes and FitCheck size advice."}
@@ -112,27 +135,57 @@ export default function ShopAllPage() {
             {q ? "No matches — try another keyword or switch Men / Women." : "No products yet."}
           </p>
         ) : q ? (
-          <div className="mt-10 grid grid-cols-2 gap-x-3 gap-y-10 sm:grid-cols-3 lg:grid-cols-4">
-            {products.map((product) => (
-              <ProductCard key={product.id} product={product} />
-            ))}
-          </div>
+          <>
+            <div className="mt-10 grid grid-cols-2 gap-x-3 gap-y-10 sm:grid-cols-3 lg:grid-cols-4">
+              {products.map((product) => (
+                <ProductCard key={product.id} product={product} />
+              ))}
+            </div>
+            {pagination?.hasMore && (
+              <div className="mt-10 flex justify-center">
+                <button
+                  type="button"
+                  disabled={loadingMore}
+                  onClick={() => setPage((p) => p + 1)}
+                  className="rounded-full border border-deep bg-deep px-8 py-3 text-xs font-semibold uppercase tracking-wider text-paper disabled:opacity-60"
+                >
+                  {loadingMore ? "Loading…" : "Load more"}
+                </button>
+              </div>
+            )}
+          </>
         ) : (
-          <div className="mt-12 space-y-16">
-            {grouped.map(([catName, items]) => (
-              <section key={catName} id={catName.toLowerCase().replace(/\s+/g, "-")}>
-                <div className="mb-6 flex items-end justify-between border-b border-line pb-3">
-                  <h2 className="font-display text-3xl tracking-wide text-ink">{catName}</h2>
-                  <span className="text-xs uppercase tracking-wider text-muted">{items.length} items</span>
-                </div>
-                <div className="grid grid-cols-2 gap-x-3 gap-y-10 sm:grid-cols-3 lg:grid-cols-4">
-                  {items.map((product) => (
-                    <ProductCard key={product.id} product={product} />
-                  ))}
-                </div>
-              </section>
-            ))}
-          </div>
+          <>
+            <div className="mt-12 space-y-16">
+              {grouped.map(([catName, items]) => (
+                <section key={catName} id={catName.toLowerCase().replace(/\s+/g, "-")}>
+                  <div className="mb-6 flex items-end justify-between border-b border-line pb-3">
+                    <h2 className="font-display text-3xl tracking-wide text-ink">{catName}</h2>
+                    <span className="text-xs uppercase tracking-wider text-muted">
+                      {items.length} items
+                    </span>
+                  </div>
+                  <div className="grid grid-cols-2 gap-x-3 gap-y-10 sm:grid-cols-3 lg:grid-cols-4">
+                    {items.map((product) => (
+                      <ProductCard key={product.id} product={product} />
+                    ))}
+                  </div>
+                </section>
+              ))}
+            </div>
+            {pagination?.hasMore && (
+              <div className="mt-10 flex justify-center">
+                <button
+                  type="button"
+                  disabled={loadingMore}
+                  onClick={() => setPage((p) => p + 1)}
+                  className="rounded-full border border-deep bg-deep px-8 py-3 text-xs font-semibold uppercase tracking-wider text-paper disabled:opacity-60"
+                >
+                  {loadingMore ? "Loading…" : "Load more"}
+                </button>
+              </div>
+            )}
+          </>
         )}
       </div>
     </Layout>

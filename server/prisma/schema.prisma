@@ -135,6 +135,11 @@ model Product {
 
   @@index([gender])
   @@index([externalId])
+  @@index([active])
+  @@index([categoryId])
+  @@index([active, gender])
+  @@index([active, gender, categoryId])
+  @@index([active, createdAt])
 }
 
 model Order {
