@@ -9,6 +9,37 @@ import { cn } from "../lib/utils";
 
 const HERO_SLIDE_MS = 4500;
 
+function dedupeBySlug(products) {
+  const seen = new Set();
+  return products.filter((p) => {
+    if (!p?.slug || seen.has(p.slug)) return false;
+    seen.add(p.slug);
+    return true;
+  });
+}
+
+function discountPct(product) {
+  if (!product?.compareAt || product.compareAt <= product.price) return 0;
+  return (product.compareAt - product.price) / product.compareAt;
+}
+
+function pickNewDrops(products, limit = 8) {
+  return dedupeBySlug(products).slice(0, limit);
+}
+
+function pickBestsellers(pool, excludeSlugs, limit = 8) {
+  const excluded = new Set(excludeSlugs);
+  const candidates = dedupeBySlug(pool).filter((p) => !excluded.has(p.slug));
+
+  const onSale = candidates
+    .filter((p) => p.compareAt != null && p.compareAt > p.price)
+    .sort((a, b) => discountPct(b) - discountPct(a));
+
+  if (onSale.length >= 4) return onSale.slice(0, limit);
+
+  return candidates.slice(0, limit);
+}
+
 function HeroFeaturePanel({ products, fallbackImage }) {
   const slides = useMemo(() => {
     const fromCatalog = products.filter((p) => p?.imageUrl);
@@ -99,20 +130,15 @@ export default function HomePage() {
     let cancelled = false;
     async function load() {
       try {
-        const [featuredRes, newRes, bestRes, catsRes] = await Promise.all([
-          api.products({ take: 16 }),
-          api.products({ badge: "NEW DROP", take: 8 }),
-          api.products({ badge: "BESTSELLER", take: 8 }),
+        const [recentRes, poolRes, catsRes] = await Promise.all([
+          api.products({ take: 24 }),
+          api.products({ take: 200 }),
           api.categories(),
         ]);
         if (cancelled) return;
-        const featured = featuredRes.products || [];
-        const news = newRes.products?.length ? newRes.products : featured.slice(0, 8);
-        const bests = bestRes.products?.length
-          ? bestRes.products
-          : featured.slice(8, 16).length
-            ? featured.slice(8, 16)
-            : featured.slice(0, 8);
+        const pool = poolRes.products || [];
+        const news = pickNewDrops(recentRes.products || pool);
+        const bests = pickBestsellers(pool, news.map((p) => p.slug));
         setNewDrops(news);
         setBestsellers(bests);
         setCategories(catsRes.categories || []);
