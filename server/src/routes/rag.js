@@ -71,34 +71,77 @@ async function loadFitContext(userId, product) {
   return { measurements, recommended, allSizes, fitBias, category };
 }
 
+function formatDimSummary(sizeResult) {
+  if (!sizeResult?.dimensions?.length) return "";
+  return sizeResult.dimensions
+    .map((d) => `${d.dimension}: ${d.label}`)
+    .join(", ");
+}
+
 function templateAnswer(product, fit, question) {
   const brand = publicBrandName(product.brand?.name);
   const q = String(question || "").toLowerCase();
+  const fabricLine = product.fabric ? `Fabric: ${product.fabric}.` : "";
+  const productLine = `${product.name} (${brand}) — ${product.garmentCategory}.`;
 
   if (!fit?.recommended) {
-    return "Sign in and complete your fit profile to get a personalized size recommendation for this item.";
+    return [
+      fabricLine,
+      productLine,
+      "Sign in and save your body measurements to get a personalized size recommendation for this item.",
+    ]
+      .filter(Boolean)
+      .join(" ");
   }
 
   const rec = fit.recommended;
-  const base = `For ${product.name} (${brand}), size ${rec.sizeLabel} is your best match — ${rec.overallLabel.toLowerCase()} fit (score ${rec.overallScore}/100). ${FIT_HINTS[rec.overallLabel] || ""}`;
+  const dimSummary = formatDimSummary(rec);
+  const base = `For this item, size ${rec.sizeLabel} is your best match — ${rec.overallLabel.toLowerCase()} fit (${rec.overallScore}/100). ${FIT_HINTS[rec.overallLabel] || ""}`;
+  const withDims = dimSummary ? `${base} By measurement: ${dimSummary}.` : base;
 
-  if (q.includes("size up") || q.includes("bigger") || q.includes("loose")) {
+  if (/size up|bigger|larger|roomier|loose|baggy|relaxed|oversized/.test(q)) {
     const alt = fit.allSizes?.find(
-      (s) => s.overallLabel === "LOOSE" || s.overallLabel === "GOOD"
+      (s) => s.overallLabel === "LOOSE" || (s.overallLabel === "GOOD" && s.sizeLabel !== rec.sizeLabel)
     );
     if (alt && alt.sizeLabel !== rec.sizeLabel) {
-      return `${base} If you prefer more room, try ${alt.sizeLabel} (${alt.overallLabel.toLowerCase()} fit).`;
+      return `${withDims} If you want more room, try ${alt.sizeLabel} (${alt.overallLabel.toLowerCase()} fit).`;
     }
+    return `${withDims} This size should already feel comfortable; size up only if you prefer an oversized look.`;
   }
 
-  if (q.includes("tight") || q.includes("small")) {
+  if (/size down|smaller|tighter|snug|slim|fitted/.test(q)) {
+    const alt = fit.allSizes?.find(
+      (s) => s.overallLabel === "TIGHT" || (s.overallLabel === "GOOD" && s.sizeLabel !== rec.sizeLabel)
+    );
+    if (alt && alt.sizeLabel !== rec.sizeLabel) {
+      return `${withDims} For a slimmer fit, ${alt.sizeLabel} (${alt.overallLabel.toLowerCase()} fit) is worth trying.`;
+    }
+    return withDims;
+  }
+
+  if (/tight|small|snug/.test(q)) {
     const alt = fit.allSizes?.find((s) => s.overallLabel === "LOOSE");
     if (alt) {
-      return `${base} If it feels tight, ${alt.sizeLabel} may give more room.`;
+      return `${withDims} If ${rec.sizeLabel} feels tight, ${alt.sizeLabel} should give more room.`;
     }
+    return withDims;
   }
 
-  return base.trim();
+  if (/waist|chest|hip|shoulder|measure|body/.test(q)) {
+    return dimSummary
+      ? `${withDims}`
+      : `${base} Your saved profile is matched against this brand's size chart for this category.`;
+  }
+
+  if (/fabric|material|stretch|cotton|wool|linen/.test(q) && product.fabric) {
+    return `${fabricLine} ${withDims}`;
+  }
+
+  if (/true to size|usual size|normal size/.test(q)) {
+    return `${withDims} This recommendation is based on your saved measurements, not generic sizing.`;
+  }
+
+  return withDims;
 }
 
 router.get("/status", (_req, res) => {
@@ -185,8 +228,9 @@ router.post("/ask", optionalAuth, async (req, res) => {
       if (fit?.recommended) {
         contextParts.push(
           `Fit recommendation: size ${fit.recommended.sizeLabel}, ${fit.recommended.overallLabel} fit, score ${fit.recommended.overallScore}/100`,
+          `Measurement breakdown for recommended size: ${formatDimSummary(fit.recommended) || "not available"}`,
           `Other sizes: ${fit.allSizes
-            .slice(0, 6)
+            .slice(0, 8)
             .map((s) => `${s.sizeLabel}=${s.overallLabel}`)
             .join(", ")}`
         );
@@ -201,9 +245,11 @@ router.post("/ask", optionalAuth, async (req, res) => {
     }
 
     const systemPrompt =
-      "You are FitCheck, a streetwear fit assistant. Answer using ONLY the provided context. " +
+      "You are FitCheck, a friendly streetwear fit assistant on a product page. " +
+      "Answer the user's question in natural language using the context provided. " +
+      "Accept any wording — never ask the user to rephrase or use specific keywords. " +
       "Never invent sizes or measurements. If fit data is provided, your size advice must match it exactly. " +
-      "Be concise (2-4 sentences). Use plain language.";
+      "Be concise (2-5 sentences). Use plain language.";
 
     const answer = await chatAnswer(
       systemPrompt,
