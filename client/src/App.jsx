@@ -2,6 +2,7 @@ import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { GoogleOAuthProvider } from "@react-oauth/google";
 import { AuthProvider } from "./context/AuthContext";
 import { CartProvider } from "./context/CartContext";
+import { UnitProvider } from "./context/UnitContext";
 import HomePage from "./pages/HomePage";
 import LoginPage from "./pages/LoginPage";
 import RegisterPage from "./pages/RegisterPage";
@@ -20,8 +21,9 @@ const googleClientId = import.meta.env.VITE_GOOGLE_CLIENT_ID;
 function AppRoutes() {
   return (
     <AuthProvider>
-      <CartProvider>
-        <BrowserRouter>
+      <UnitProvider>
+        <CartProvider>
+          <BrowserRouter>
           <Routes>
             <Route path="/" element={<HomePage />} />
             <Route path="/login" element={<LoginPage />} />
@@ -40,6 +42,7 @@ function AppRoutes() {
           </Routes>
         </BrowserRouter>
       </CartProvider>
+      </UnitProvider>
     </AuthProvider>
   );
 }

@@ -1,6 +1,8 @@
 import { CheckCircle2, AlertTriangle, HelpCircle, Ruler } from "lucide-react";
 import { cn, displayBrandName } from "../lib/utils";
-import { cmToInches, formatInchesRange } from "../lib/units";
+import { formatLength, formatLengthRange } from "../lib/units";
+import { useUnitMode } from "../context/UnitContext";
+import { UnitToggle } from "./UnitToggle";
 
 const LABEL_META = {
   PERFECT: {
@@ -45,7 +47,7 @@ const LABEL_META = {
   },
 };
 
-function DimensionBar({ dim }) {
+function DimensionBar({ dim, unitMode }) {
   const style = LABEL_META[dim.label] || LABEL_META.UNKNOWN;
   const Icon = style.icon;
   const clamped = Math.max(-100, Math.min(100, dim.deviationPct));
@@ -73,17 +75,17 @@ function DimensionBar({ dim }) {
           style={{ left: `calc(${pointerPct}% - 7px)` }}
         />
       </div>
-      <div className="flex justify-between text-[11px] text-muted">
+      <div className="flex flex-col gap-0.5 text-[11px] text-muted sm:flex-row sm:justify-between">
         <span>
           You:{" "}
           <strong className="text-ink">
-            {isFoot ? `UK ${dim.userValue}` : `${cmToInches(dim.userValue)} in`}
+            {isFoot ? `UK ${dim.userValue}` : formatLength(dim.userValue, unitMode)}
           </strong>
         </span>
         <span>
           Size chart:{" "}
           <strong className="text-ink">
-            {isFoot ? `UK ${dim.min}` : formatInchesRange(dim.min, dim.max)}
+            {isFoot ? `UK ${dim.min}` : formatLengthRange(dim.min, dim.max, unitMode)}
           </strong>
         </span>
       </div>
@@ -115,6 +117,8 @@ export function FitReport({
   selectedSize,
   onSelectSize,
 }) {
+  const { unitMode } = useUnitMode();
+
   if (!recommended) {
     return (
       <div className="border border-line bg-stone p-6 text-center text-sm text-muted">
@@ -131,10 +135,13 @@ export function FitReport({
   return (
     <div className="overflow-hidden border border-line bg-paper">
       <div className={cn("border-b p-5", style.bg, style.border)}>
-        <div className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.16em] text-muted">
-          <Ruler className="h-3.5 w-3.5" />
-          Size advice
-          {brandName ? <span>· {displayBrandName(brandName)}</span> : null}
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.16em] text-muted">
+            <Ruler className="h-3.5 w-3.5" />
+            Size advice
+            {brandName ? <span>· {displayBrandName(brandName)}</span> : null}
+          </div>
+          <UnitToggle compact />
         </div>
         <p className="mt-1 text-sm text-muted">{productName}</p>
 
@@ -166,7 +173,9 @@ export function FitReport({
         {active.dimensions.length === 0 ? (
           <p className="text-sm text-muted">No chart measurements for this size.</p>
         ) : (
-          active.dimensions.map((dim) => <DimensionBar key={dim.dimension} dim={dim} />)
+          active.dimensions.map((dim) => (
+            <DimensionBar key={dim.dimension} dim={dim} unitMode={unitMode} />
+          ))
         )}
       </div>
 

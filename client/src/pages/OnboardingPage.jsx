@@ -6,7 +6,9 @@ import { FitTabs } from "../components/FitTabs";
 import { api } from "../api/client";
 import { useAuth } from "../context/AuthContext";
 import { cn } from "../lib/utils";
-import { cmToInches, inchesToCm } from "../lib/units";
+import { cmToInches, inchesToCm, formatLength } from "../lib/units";
+import { UnitToggle } from "../components/UnitToggle";
+import { useUnitMode } from "../context/UnitContext";
 
 const GENDERS = [
   { value: "neutral", label: "Neutral" },
@@ -23,6 +25,7 @@ const MEASURE_FIELDS = [
 
 export default function OnboardingPage() {
   const { user, refresh, setHasProfile, loading: authLoading } = useAuth();
+  const { unitMode } = useUnitMode();
   const nav = useNavigate();
   const [heightIn, setHeightIn] = useState(67);
   const [weightKg, setWeightKg] = useState(68);
@@ -173,8 +176,8 @@ export default function OnboardingPage() {
             Know your size
           </h1>
           <p className="mt-3 max-w-md text-sm leading-relaxed text-muted">
-            We estimate chest, waist, hip & shoulder from height and weight (all in inches). Tweak
-            anything by hand after — your call.
+            We estimate chest, waist, hip & shoulder from height and weight. Toggle units to see
+            inches, cm, or both. Tweak anything by hand after.
           </p>
         </div>
 
@@ -186,21 +189,43 @@ export default function OnboardingPage() {
           onSubmit={calculate}
           className="relative mt-8 space-y-5 rounded-[1.75rem] border border-line bg-paper p-5 shadow-[0_12px_40px_rgba(0,0,0,0.04)] sm:p-8"
         >
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <span className="text-[10px] font-bold uppercase tracking-[0.16em] text-muted">
+              Body stats
+            </span>
+            <UnitToggle compact />
+          </div>
           <div className="grid gap-4 sm:grid-cols-2">
             <label className="block">
               <span className="text-[10px] font-bold uppercase tracking-[0.16em] text-muted">
-                Height (in)
+                Height {unitMode === "cm" ? "(cm)" : "(in)"}
               </span>
               <input
                 type="number"
-                min={39}
-                max={98}
+                min={unitMode === "cm" ? 100 : 39}
+                max={unitMode === "cm" ? 250 : 98}
                 step={1}
                 className="mt-1.5 w-full rounded-2xl border border-line bg-stone px-4 py-3.5 text-base font-semibold outline-none transition focus:border-accent focus:ring-2 focus:ring-accent/20"
-                value={heightIn}
-                onChange={(e) => setHeightIn(e.target.value)}
+                value={
+                  unitMode === "cm"
+                    ? inchesToCm(Number(heightIn), 0) ?? ""
+                    : heightIn
+                }
+                onChange={(e) => {
+                  const raw = e.target.value;
+                  if (unitMode === "cm") {
+                    setHeightIn(raw ? cmToInches(Number(raw), 0) : "");
+                  } else {
+                    setHeightIn(raw);
+                  }
+                }}
                 required
               />
+              {unitMode === "both" && heightIn && (
+                <p className="mt-1 text-[11px] text-muted">
+                  {formatLength(inchesToCm(Number(heightIn)), "both", 0)}
+                </p>
+              )}
             </label>
             <label className="block">
               <span className="text-[10px] font-bold uppercase tracking-[0.16em] text-muted">
@@ -264,7 +289,9 @@ export default function OnboardingPage() {
                   Used for size advice across the shop
                 </p>
               </div>
-              {!editing ? (
+              <div className="flex flex-wrap items-center gap-2">
+                <UnitToggle compact />
+                {!editing ? (
                 <button
                   type="button"
                   onClick={() => setEditing(true)}
@@ -291,7 +318,17 @@ export default function OnboardingPage() {
                   Cancel
                 </button>
               )}
+              </div>
             </div>
+
+            {!editing && profile && (
+              <div className="mt-4 rounded-xl bg-paper/60 px-4 py-3 text-sm ring-1 ring-line/80">
+                <span className="text-[10px] font-bold uppercase tracking-wider text-muted">Height </span>
+                <span className="font-semibold text-ink">
+                  {formatLength(profile.heightCm, unitMode, 0)}
+                </span>
+              </div>
+            )}
 
             {!editing ? (
               <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
@@ -304,8 +341,11 @@ export default function OnboardingPage() {
                       {f.label}
                     </p>
                     <p className="mt-1 font-display text-2xl font-extrabold tabular-nums text-ink">
-                      {cmToInches(profile[f.key])}
-                      <span className="ml-0.5 text-sm font-semibold text-muted">in</span>
+                      {unitMode === "cm"
+                        ? formatLength(profile[f.key], "cm")
+                        : unitMode === "both"
+                          ? formatLength(profile[f.key], "both")
+                          : formatLength(profile[f.key], "inches")}
                     </p>
                   </div>
                 ))}
@@ -324,16 +364,31 @@ export default function OnboardingPage() {
                       <input
                         type="number"
                         step="0.1"
-                        min={10}
-                        max={80}
+                        min={unitMode === "cm" ? 25 : 10}
+                        max={unitMode === "cm" ? 200 : 80}
                         className="mt-1.5 w-full rounded-xl border border-line bg-paper px-3 py-2.5 text-sm font-semibold outline-none focus:border-accent focus:ring-2 focus:ring-accent/20"
-                        value={measures[f.key]}
-                        onChange={(e) =>
-                          setMeasures((m) => ({ ...m, [f.key]: e.target.value }))
+                        value={
+                          unitMode === "cm"
+                            ? inchesToCm(Number(measures[f.key])) ?? ""
+                            : measures[f.key]
                         }
+                        onChange={(e) => {
+                          const raw = e.target.value;
+                          setMeasures((m) => ({
+                            ...m,
+                            [f.key]:
+                              unitMode === "cm"
+                                ? raw
+                                  ? cmToInches(Number(raw))
+                                  : ""
+                                : raw,
+                          }));
+                        }}
                         required
                       />
-                      <span className="mt-0.5 text-[10px] text-muted">inches</span>
+                      <span className="mt-0.5 text-[10px] text-muted">
+                        {unitMode === "cm" ? "cm" : unitMode === "both" ? "in (cm shown on save)" : "inches"}
+                      </span>
                     </label>
                   ))}
                 </div>
