@@ -4,7 +4,11 @@
  * Pooled URLs cause P1002: timed out acquiring postgres advisory lock.
  */
 import { execSync } from "child_process";
+import path from "path";
+import { fileURLToPath } from "url";
 import "dotenv/config";
+
+const serverRoot = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 
 function neonDirectUrl() {
   const direct = process.env.DIRECT_URL?.trim();
@@ -32,4 +36,4 @@ if (!url) {
 process.env.DATABASE_URL = url;
 console.log("[migrate] Using direct Neon URL for prisma migrate deploy");
 
-execSync("prisma migrate deploy", { stdio: "inherit" });
+execSync("npx prisma migrate deploy", { stdio: "inherit", cwd: serverRoot });
