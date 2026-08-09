@@ -4,33 +4,7 @@ import { UNIT_MODES, useUnitMode } from "../context/UnitContext";
 const OPTIONS = [
   { value: UNIT_MODES.INCHES, label: "In" },
   { value: UNIT_MODES.CM, label: "Cm" },
-  { value: UNIT_MODES.BOTH, label: "Both" },
 ];
-
-/** In | Cm for height / body measurement inputs (separate from display toggle). */
-export function BodyInputUnitToggle({ value, onChange, className }) {
-  return (
-    <div className={cn("flex rounded-full bg-stone p-0.5 ring-1 ring-line", className)}>
-      {[
-        { value: "in", label: "In" },
-        { value: "cm", label: "Cm" },
-      ].map((opt) => (
-        <button
-          key={opt.value}
-          type="button"
-          onClick={() => onChange(opt.value)}
-          className={cn(
-            "rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider transition",
-            value === opt.value ? "bg-deep text-paper shadow-sm" : "text-muted hover:text-ink"
-          )}
-          aria-pressed={value === opt.value}
-        >
-          {opt.label}
-        </button>
-      ))}
-    </div>
-  );
-}
 
 export function UnitToggle({ className, compact }) {
   const { unitMode, setUnitMode } = useUnitMode();

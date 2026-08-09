@@ -7,8 +7,8 @@ import { api } from "../api/client";
 import { useAuth } from "../context/AuthContext";
 import { cn } from "../lib/utils";
 import { cmToInches, inchesToCm, formatLength } from "../lib/units";
-import { UnitToggle, BodyInputUnitToggle } from "../components/UnitToggle";
-import { useUnitMode } from "../context/UnitContext";
+import { UnitToggle } from "../components/UnitToggle";
+import { UNIT_MODES, useUnitMode } from "../context/UnitContext";
 
 const GENDERS = [
   { value: "neutral", label: "Neutral" },
@@ -29,7 +29,6 @@ export default function OnboardingPage() {
   const nav = useNavigate();
   const [heightCm, setHeightCm] = useState(170);
   const [heightInput, setHeightInput] = useState("67");
-  const [bodyInputUnit, setBodyInputUnit] = useState("in");
   const [weightKg, setWeightKg] = useState(68);
   const [gender, setGender] = useState("neutral");
   const [profile, setProfile] = useState(null);
@@ -44,34 +43,37 @@ export default function OnboardingPage() {
   const [saving, setSaving] = useState(false);
   const [loaded, setLoaded] = useState(false);
 
-  function heightCmFromInput(raw, unit = bodyInputUnit) {
+  function inputIsCm(mode = unitMode) {
+    return mode === UNIT_MODES.CM;
+  }
+
+  function heightCmFromInput(raw, mode = unitMode) {
     const n = Number(raw);
     if (!raw || Number.isNaN(n)) return null;
-    return unit === "cm" ? n : inchesToCm(n, 0);
+    return inputIsCm(mode) ? n : inchesToCm(n, 0);
   }
 
-  function heightInputFromCm(cm, unit = bodyInputUnit) {
+  function heightInputFromCm(cm, mode = unitMode) {
     if (!cm) return "";
-    return unit === "cm" ? String(cm) : String(cmToInches(cm, 0) ?? "");
+    return inputIsCm(mode) ? String(cm) : String(cmToInches(cm, 0) ?? "");
   }
 
-  function measureInputFromCm(cm, unit = bodyInputUnit) {
+  function measureInputFromCm(cm, mode = unitMode) {
     if (cm === "" || cm == null) return "";
     const n = Number(cm);
     if (Number.isNaN(n)) return "";
-    return unit === "cm" ? String(n) : String(cmToInches(n) ?? "");
+    return inputIsCm(mode) ? String(n) : String(cmToInches(n) ?? "");
   }
 
-  function measureCmFromInput(raw, unit = bodyInputUnit) {
+  function measureCmFromInput(raw, mode = unitMode) {
     const n = Number(raw);
     if (!raw || Number.isNaN(n)) return null;
-    return unit === "cm" ? n : inchesToCm(n);
+    return inputIsCm(mode) ? n : inchesToCm(n);
   }
 
-  function switchBodyInputUnit(next) {
-    setBodyInputUnit(next);
-    setHeightInput(heightInputFromCm(heightCm, next));
-  }
+  useEffect(() => {
+    setHeightInput(heightInputFromCm(heightCm, unitMode));
+  }, [unitMode]);
 
   useEffect(() => {
     if (!user) {
@@ -84,7 +86,7 @@ export default function OnboardingPage() {
         const p = d.profile;
         setProfile(p);
         setHeightCm(p.heightCm);
-        setHeightInput(heightInputFromCm(p.heightCm, bodyInputUnit));
+        setHeightInput(heightInputFromCm(p.heightCm, unitMode));
         setWeightKg(p.weightKg);
         setGender(p.gender || "neutral");
         setMeasuresCm({
@@ -157,7 +159,7 @@ export default function OnboardingPage() {
       });
       setProfile(data.profile);
       setHeightCm(data.profile.heightCm);
-      setHeightInput(heightInputFromCm(data.profile.heightCm, bodyInputUnit));
+      setHeightInput(heightInputFromCm(data.profile.heightCm, unitMode));
       setMeasuresCm({
         chestCm: data.profile.chestCm,
         waistCm: data.profile.waistCm,
@@ -194,7 +196,7 @@ export default function OnboardingPage() {
       });
       setProfile(data.profile);
       setHeightCm(data.profile.heightCm);
-      setHeightInput(heightInputFromCm(data.profile.heightCm, bodyInputUnit));
+      setHeightInput(heightInputFromCm(data.profile.heightCm, unitMode));
       setMeasuresCm({
         chestCm: data.profile.chestCm,
         waistCm: data.profile.waistCm,
@@ -227,8 +229,8 @@ export default function OnboardingPage() {
             Know your size
           </h1>
           <p className="mt-3 max-w-md text-sm leading-relaxed text-muted">
-            Enter height in inches or cm using the In/Cm toggle. Use the units toggle below to
-            view measurements in inches, cm, or both.
+            Pick In or Cm above — height and measurements use that unit. We estimate your fit from
+            height and weight, then you can tweak by hand.
           </p>
         </div>
 
@@ -248,18 +250,15 @@ export default function OnboardingPage() {
           </div>
           <div className="grid gap-4 sm:grid-cols-2">
             <label className="block">
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-[10px] font-bold uppercase tracking-[0.16em] text-muted">
-                  Height
-                </span>
-                <BodyInputUnitToggle value={bodyInputUnit} onChange={switchBodyInputUnit} />
-              </div>
+              <span className="text-[10px] font-bold uppercase tracking-[0.16em] text-muted">
+                Height {inputIsCm() ? "(cm)" : "(in)"}
+              </span>
               <input
                 type="number"
-                min={bodyInputUnit === "cm" ? 100 : 39}
-                max={bodyInputUnit === "cm" ? 250 : 98}
+                min={inputIsCm() ? 100 : 39}
+                max={inputIsCm() ? 250 : 98}
                 step={1}
-                className="mt-1.5 w-full rounded-2xl border border-line bg-stone px-4 py-3.5 text-base font-semibold outline-none transition focus:border-accent focus:ring-2 focus:ring-accent/20"
+                className="font-stats mt-1.5 w-full rounded-2xl border border-line bg-stone px-4 py-3.5 text-base font-semibold outline-none transition focus:border-accent focus:ring-2 focus:ring-accent/20"
                 value={heightInput}
                 onChange={(e) => {
                   const raw = e.target.value;
@@ -269,11 +268,6 @@ export default function OnboardingPage() {
                 }}
                 required
               />
-              {unitMode === "both" && heightCm && (
-                <p className="mt-1 text-[11px] text-muted">
-                  {formatLength(heightCm, "both", 0)}
-                </p>
-              )}
             </label>
             <label className="block">
               <span className="text-[10px] font-bold uppercase tracking-[0.16em] text-muted">
@@ -283,7 +277,7 @@ export default function OnboardingPage() {
                 type="number"
                 min={30}
                 max={250}
-                className="mt-1.5 w-full rounded-2xl border border-line bg-stone px-4 py-3.5 text-base font-semibold outline-none transition focus:border-accent focus:ring-2 focus:ring-accent/20"
+                className="font-stats mt-1.5 w-full rounded-2xl border border-line bg-stone px-4 py-3.5 text-base font-semibold outline-none transition focus:border-accent focus:ring-2 focus:ring-accent/20"
                 value={weightKg}
                 onChange={(e) => setWeightKg(e.target.value)}
                 required
@@ -360,7 +354,7 @@ export default function OnboardingPage() {
                       shoulderCm: profile.shoulderCm,
                     });
                     setHeightCm(profile.heightCm);
-                    setHeightInput(heightInputFromCm(profile.heightCm, bodyInputUnit));
+                    setHeightInput(heightInputFromCm(profile.heightCm, unitMode));
                     setError("");
                   }}
                   className="rounded-full px-4 py-2 text-xs font-bold uppercase tracking-wider text-muted hover:text-ink"
@@ -374,8 +368,12 @@ export default function OnboardingPage() {
             {!editing && profile && (
               <div className="mt-4 rounded-xl bg-paper/60 px-4 py-3 text-sm ring-1 ring-line/80">
                 <span className="text-[10px] font-bold uppercase tracking-wider text-muted">Height </span>
-                <span className="font-sans text-sm font-semibold tabular-nums text-ink">
-                  {formatLength(profile.heightCm, unitMode, 0)}
+                <span className="font-stats text-sm font-semibold tabular-nums text-ink">
+                  {formatLength(
+                    profile.heightCm,
+                    inputIsCm() ? "cm" : "inches",
+                    0
+                  )}
                 </span>
               </div>
             )}
@@ -390,21 +388,17 @@ export default function OnboardingPage() {
                     <p className="text-[10px] font-bold uppercase tracking-wider text-muted">
                       {f.label}
                     </p>
-                    <p className="mt-1 text-lg font-semibold tabular-nums text-ink sm:text-xl">
-                      {unitMode === "cm"
-                        ? formatLength(profile[f.key], "cm")
-                        : unitMode === "both"
-                          ? formatLength(profile[f.key], "both")
-                          : formatLength(profile[f.key], "inches")}
+                    <p className="font-stats mt-1 text-lg font-semibold text-ink sm:text-xl">
+                      {formatLength(
+                        profile[f.key],
+                        inputIsCm() ? "cm" : "inches"
+                      )}
                     </p>
                   </div>
                 ))}
               </div>
             ) : (
               <form onSubmit={saveManual} className="mt-6 space-y-4">
-                <div className="flex items-center justify-end">
-                  <BodyInputUnitToggle value={bodyInputUnit} onChange={switchBodyInputUnit} />
-                </div>
                 <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
                   {MEASURE_FIELDS.map((f) => (
                     <label key={f.key} className="block">
@@ -417,12 +411,12 @@ export default function OnboardingPage() {
                       <input
                         type="number"
                         step="0.1"
-                        min={bodyInputUnit === "cm" ? 25 : 10}
-                        max={bodyInputUnit === "cm" ? 200 : 80}
-                        className="mt-1.5 w-full rounded-xl border border-line bg-paper px-3 py-2.5 text-sm font-semibold outline-none focus:border-accent focus:ring-2 focus:ring-accent/20"
-                        value={measureInputFromCm(measuresCm[f.key], bodyInputUnit)}
+                        min={inputIsCm() ? 25 : 10}
+                        max={inputIsCm() ? 200 : 80}
+                        className="font-stats mt-1.5 w-full rounded-xl border border-line bg-paper px-3 py-2.5 text-sm font-semibold outline-none focus:border-accent focus:ring-2 focus:ring-accent/20"
+                        value={measureInputFromCm(measuresCm[f.key], unitMode)}
                         onChange={(e) => {
-                          const cm = measureCmFromInput(e.target.value, bodyInputUnit);
+                          const cm = measureCmFromInput(e.target.value, unitMode);
                           if (cm != null) {
                             setMeasuresCm((m) => ({ ...m, [f.key]: cm }));
                           } else if (!e.target.value) {
@@ -432,7 +426,7 @@ export default function OnboardingPage() {
                         required
                       />
                       <span className="mt-0.5 text-[10px] text-muted">
-                        {bodyInputUnit === "cm" ? "cm" : "in"}
+                        {inputIsCm() ? "cm" : "in"}
                       </span>
                     </label>
                   ))}

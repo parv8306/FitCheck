@@ -14,6 +14,7 @@
   --color-cream: #f5f3ef;
   --font-display: "Syne", system-ui, sans-serif;
   --font-sans: "Outfit", system-ui, sans-serif;
+  --font-stats: "Space Grotesk", "Outfit", system-ui, sans-serif;
 }
 
 html {
@@ -44,6 +45,13 @@ body {
 img,
 video {
   max-width: 100%;
+}
+
+.font-stats {
+  font-family: var(--font-stats);
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1, "lnum" 1;
+  letter-spacing: -0.03em;
 }
 
 /* Subtle editorial grain */

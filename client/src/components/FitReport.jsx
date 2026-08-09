@@ -78,13 +78,13 @@ function DimensionBar({ dim, unitMode }) {
       <div className="flex flex-col gap-0.5 text-[11px] text-muted sm:flex-row sm:justify-between">
         <span>
           You:{" "}
-          <strong className="text-ink">
+          <strong className="font-stats text-ink">
             {isFoot ? `UK ${dim.userValue}` : formatLength(dim.userValue, unitMode)}
           </strong>
         </span>
         <span>
           Size chart:{" "}
-          <strong className="text-ink">
+          <strong className="font-stats text-ink">
             {isFoot ? `UK ${dim.min}` : formatLengthRange(dim.min, dim.max, unitMode)}
           </strong>
         </span>
