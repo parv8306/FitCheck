@@ -16,7 +16,7 @@ export default function ShopAllPage() {
 
   useEffect(() => {
     setLoading(true);
-    const params = { take: 200 };
+    const params = { take: 2000 };
     if (q) {
       params.q = q;
       params.shuffle = "0";

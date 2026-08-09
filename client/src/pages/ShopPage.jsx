@@ -51,7 +51,7 @@ export default function ShopPage() {
     setLoading(true);
     setProducts([]);
 
-    const params = { take: 500 };
+    const params = { take: 2000 };
     if (gender) params.gender = gender;
     if (category) params.category = category;
     if (searchQuery) params.q = searchQuery;
