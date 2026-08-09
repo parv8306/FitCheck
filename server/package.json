@@ -14,7 +14,8 @@
     "db:push": "prisma db push",
     "db:generate": "prisma generate",
     "setup": "prisma generate && prisma migrate deploy",
-    "setup:dev": "prisma generate && prisma migrate deploy && npm run seed:fresh"
+    "setup:dev": "prisma generate && prisma migrate deploy && npm run seed:fresh",
+    "rag:build": "node scripts/build-rag-index.js"
   },
   "dependencies": {
     "@prisma/adapter-pg": "^7.9.1",
@@ -25,6 +26,7 @@
     "express": "^5.1.0",
     "google-auth-library": "^11.0.0",
     "jsonwebtoken": "^9.0.2",
+    "openai": "^6.49.0",
     "pg": "^8.16.3",
     "prisma": "^7.9.1",
     "tsx": "^4.23.1",

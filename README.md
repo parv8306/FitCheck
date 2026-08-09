@@ -57,6 +57,17 @@ Set `VITE_API_URL=http://localhost:5001/api` in `client/.env`.
 
 Only created when you run `npm run seed` in development.
 
+## RAG (semantic search + fit assistant)
+
+No database migrations. On startup the API builds a **TF-IDF index in memory** from your existing product rows (or loads `server/data/rag-index.json` if you build one).
+
+Optional: set `OPENAI_API_KEY` on the server for OpenAI embeddings and natural-language fit answers.
+
+```bash
+cd server
+npm run rag:build
+```
+
 ## Key API
 
 - `POST /api/auth/register|login`
@@ -64,6 +75,8 @@ Only created when you run `npm run seed` in development.
 - `GET|PUT /api/profile`
 - `GET /api/products`, `GET /api/products/:slug`
 - `GET /api/fit-score?productId=` — ranked sizes + dimension breakdown
+- `GET /api/rag/search?q=` — semantic product search (no DB schema change; in-memory / file index)
+- `POST /api/rag/ask` — fit Q&A grounded in product + your fit profile
 - `POST /api/orders`, `GET /api/orders/mine`
 - `GET /api/admin/*` — products, charts, users, orders
 

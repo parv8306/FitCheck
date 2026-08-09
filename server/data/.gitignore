@@ -1,0 +1,2 @@
+# RAG vector index (optional file — built via npm run rag:build)
+rag-index.json

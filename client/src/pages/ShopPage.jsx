@@ -54,19 +54,38 @@ export default function ShopPage() {
     const params = { take: 2000 };
     if (gender) params.gender = gender;
     if (category) params.category = category;
-    if (searchQuery) params.q = searchQuery;
 
-    api
-      .products(params)
-      .then((d) => {
+    const load = async () => {
+      try {
+        if (searchQuery) {
+          const ragParams = { q: searchQuery, take: 48 };
+          if (gender) ragParams.gender = gender;
+          try {
+            const rag = await api.ragSearch(ragParams);
+            if (rag.products?.length) {
+              setProducts(rag.products);
+              return;
+            }
+          } catch {
+            /* fall back to keyword search */
+          }
+          params.q = searchQuery;
+        }
+
+        const d = await api.products(params);
         let list = d.products || [];
         if (searchQuery) {
           list = list.filter((p) => productMatchesSearch(p, searchQuery));
         }
         setProducts(list);
-      })
-      .catch(() => setProducts([]))
-      .finally(() => setLoading(false));
+      } catch {
+        setProducts([]);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    load();
   }, [gender, category, searchQuery]);
 
   function setSearchGender(next) {

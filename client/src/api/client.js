@@ -56,6 +56,13 @@ export const api = {
     const q = new URLSearchParams(cleanParams(params)).toString();
     return request(`/products${q ? `?${q}` : ""}`);
   },
+  ragSearch: (params = {}) => {
+    const q = new URLSearchParams(cleanParams(params)).toString();
+    return request(`/rag/search${q ? `?${q}` : ""}`);
+  },
+  ragAsk: (body) =>
+    request("/rag/ask", { method: "POST", body: JSON.stringify(body) }),
+  ragStatus: () => request("/rag/status"),
   product: (slug) => request(`/products/${slug}`),
   fitScore: (productId) => request(`/fit-score?productId=${productId}`),
   fitLink: (url) =>

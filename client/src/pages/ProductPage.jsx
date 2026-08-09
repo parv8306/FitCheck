@@ -3,6 +3,7 @@ import { Link, useParams } from "react-router-dom";
 import { api } from "../api/client";
 import { Layout } from "../components/Layout";
 import { FitReport } from "../components/FitReport";
+import { FitAssistant } from "../components/FitAssistant";
 import { ProductImageGallery } from "../components/ProductImageGallery";
 import { ProductDetailsPanel, ProductInfoHeader } from "../components/ProductInfo";
 import { useAuth } from "../context/AuthContext";
@@ -185,6 +186,8 @@ export default function ProductPage() {
                   </Link>
                 </div>
               ) : null}
+
+              <FitAssistant productId={product.id} productName={product.name} />
 
               <div>
                 <p className="mb-3 text-[11px] font-bold uppercase tracking-[0.18em] text-muted">

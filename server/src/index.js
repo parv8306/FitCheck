@@ -9,6 +9,8 @@ import fitLinkRoutes from "./routes/fit-link.js";
 import orderRoutes from "./routes/orders.js";
 import wishlistRoutes from "./routes/wishlist.js";
 import adminRoutes from "./routes/admin.js";
+import ragRoutes from "./routes/rag.js";
+import { initRagIndex } from "./lib/rag/index.js";
 
 const app = express();
 const PORT = Number(process.env.PORT) || 5001;
@@ -43,6 +45,7 @@ app.use("/api/fit-link", fitLinkRoutes);
 app.use("/api/orders", orderRoutes);
 app.use("/api/wishlist", wishlistRoutes);
 app.use("/api/admin", adminRoutes);
+app.use("/api/rag", ragRoutes);
 
 app.use((err, _req, res, _next) => {
   console.error(err);
@@ -53,4 +56,5 @@ app.listen(PORT, () => {
   const googleId = process.env.GOOGLE_CLIENT_ID?.trim();
   console.log(`FitCheck 2.0 API on http://127.0.0.1:${PORT}`);
   console.log(googleId ? "Google sign-in: configured" : "Google sign-in: missing GOOGLE_CLIENT_ID in server/.env");
+  initRagIndex().catch((e) => console.error("[rag] init failed:", e));
 });
