@@ -61,7 +61,7 @@ Only created when you run `npm run seed` in development.
 
 No database migrations. On startup the API builds a **TF-IDF index in memory** from your existing product rows (or loads `server/data/rag-index.json` if you build one).
 
-Optional: set `OPENAI_API_KEY` on the server for OpenAI embeddings and natural-language fit answers.
+Optional: set `GEMINI_API_KEY` (preferred) or `OPENAI_API_KEY` on the server for embeddings and natural-language fit answers. The Render build runs `npm run rag:build` to create the vector index.
 
 ```bash
 cd server

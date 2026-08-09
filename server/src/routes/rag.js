@@ -9,7 +9,7 @@ import {
 } from "../utils/fit-scoring.js";
 import { publicBrandName } from "../utils/public-brand.js";
 import { getRagStatus, ragSearch } from "../lib/rag/index.js";
-import { chatAnswer, hasOpenAI } from "../lib/rag/openai.js";
+import { chatAnswer, getLLMProvider, hasLLM } from "../lib/rag/llm.js";
 import { productSearchText } from "../lib/rag/documents.js";
 
 const router = Router();
@@ -155,7 +155,7 @@ router.post("/ask", optionalAuth, async (req, res) => {
       fit = await loadFitContext(req.user.id, product);
     }
 
-    if (!hasOpenAI()) {
+    if (!hasLLM()) {
       if (product) {
         return res.json({
           answer: templateAnswer(product, fit, question),
@@ -212,7 +212,7 @@ router.post("/ask", optionalAuth, async (req, res) => {
 
     res.json({
       answer,
-      mode: "openai",
+      mode: getLLMProvider() || "template",
       productId: product?.id || null,
     });
   } catch (e) {

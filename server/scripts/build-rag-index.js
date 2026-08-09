@@ -1,6 +1,6 @@
 /**
  * Build RAG index file from catalog (no database schema changes).
- * Uses OpenAI embeddings when OPENAI_API_KEY is set; otherwise TF-IDF.
+ * Uses Gemini or OpenAI embeddings when API key is set; otherwise TF-IDF.
  *
  * Usage: npm run rag:build
  */
@@ -8,7 +8,12 @@ import "dotenv/config";
 import { prisma } from "../src/config/db.js";
 import { productSearchText, writeIndexFile } from "../src/lib/rag/documents.js";
 import { buildTfidfIndex } from "../src/lib/rag/tfidf.js";
-import { embedTexts, hasOpenAI, OPENAI_EMBED_MODEL } from "../src/lib/rag/openai.js";
+import {
+  embedTexts,
+  getEmbedModel,
+  getLLMProvider,
+  hasLLM,
+} from "../src/lib/rag/llm.js";
 
 async function main() {
   const products = await prisma.product.findMany({
@@ -26,8 +31,9 @@ async function main() {
   }));
 
   let index;
-  if (hasOpenAI()) {
-    const batchSize = 64;
+  if (hasLLM()) {
+    const provider = getLLMProvider();
+    const batchSize = 32;
     const entries = [];
     for (let i = 0; i < documents.length; i += batchSize) {
       const batch = documents.slice(i, i + batchSize);
@@ -42,15 +48,18 @@ async function main() {
       console.log(`Embedded ${Math.min(i + batchSize, documents.length)}/${documents.length}`);
     }
     index = {
-      type: "openai",
-      model: OPENAI_EMBED_MODEL,
+      type: "vector",
+      provider,
+      model: getEmbedModel(),
       builtAt: new Date().toISOString(),
       docCount: documents.length,
       entries,
     };
   } else {
     index = buildTfidfIndex(documents);
-    console.log("OPENAI_API_KEY not set — built TF-IDF index (still works for semantic-style search).");
+    console.log(
+      "No GEMINI_API_KEY or OPENAI_API_KEY — built TF-IDF index (still works for semantic-style search)."
+    );
   }
 
   const path = writeIndexFile(index);

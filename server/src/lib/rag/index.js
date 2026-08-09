@@ -3,7 +3,7 @@ import { formatProducts } from "../../utils/format-product.js";
 import { productSearchText, readIndexFile } from "./documents.js";
 import { buildTfidfIndex, searchTfidf } from "./tfidf.js";
 import { searchVectorIndex } from "./vectors.js";
-import { embedQuery, hasOpenAI } from "./openai.js";
+import { embedQuery, getLLMProvider, hasLLM } from "./llm.js";
 
 let index = null;
 let initPromise = null;
@@ -62,7 +62,9 @@ export function getRagStatus() {
     type: index?.type || null,
     productCount: index?.entries?.length || 0,
     builtAt: index?.builtAt || null,
-    openai: hasOpenAI(),
+    openai: hasLLM(),
+    provider: getLLMProvider(),
+    chatProvider: getLLMProvider(),
     storage: "file-or-memory",
   };
 }
@@ -75,7 +77,7 @@ export async function ragSearch(query, { topK = 24, gender } = {}) {
   if (!q) return [];
 
   let hits;
-  if (index.type === "openai" && hasOpenAI()) {
+  if ((index.type === "vector" || index.type === "openai" || index.type === "gemini") && hasLLM()) {
     const queryVector = await embedQuery(q);
     hits = searchVectorIndex(index, queryVector, topK * 2);
   } else {
