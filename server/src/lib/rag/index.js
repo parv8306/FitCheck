@@ -57,14 +57,20 @@ export async function initRagIndex() {
 }
 
 export function getRagStatus() {
+  const provider = getLLMProvider();
   return {
     ready: Boolean(index?.entries?.length),
     type: index?.type || null,
+    searchMode: index?.type || null,
     productCount: index?.entries?.length || 0,
     builtAt: index?.builtAt || null,
+    llmEnabled: hasLLM(),
+    provider,
+    chatProvider: provider,
+    geminiKeySet: Boolean(process.env.GEMINI_API_KEY?.trim()),
+    openaiKeySet: Boolean(process.env.OPENAI_API_KEY?.trim()),
+    // legacy field — true when any LLM key is configured
     openai: hasLLM(),
-    provider: getLLMProvider(),
-    chatProvider: getLLMProvider(),
     storage: "file-or-memory",
   };
 }
