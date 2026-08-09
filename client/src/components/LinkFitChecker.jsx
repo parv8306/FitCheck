@@ -275,6 +275,7 @@ export function LinkFitChecker({ embedded = false, showGuide = true }) {
               allSizes={result.allSizes}
               selectedSize={selectedSize}
               onSelectSize={setSelectedSize}
+              garmentCategory={result.garmentCategory || result.external?.garmentCategory}
             />
           ) : (
             <div className="rounded-[1.25rem] border border-line bg-stone/50 p-5 text-sm text-muted">

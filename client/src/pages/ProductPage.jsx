@@ -87,11 +87,15 @@ export default function ProductPage() {
     );
   }
 
+  const sizePool =
+    catalogSizes && fit?.allSizes?.length
+      ? [...new Set([...catalogSizes, ...fit.allSizes.map((s) => s.sizeLabel)])]
+      : fit?.allSizes?.length
+        ? fit.allSizes.map((s) => s.sizeLabel)
+        : catalogSizes;
+
   const sizes = filterSizeLabelsForCategory(
-    (fit?.allSizes?.length
-      ? fit.allSizes.map((s) => s.sizeLabel)
-      : null) ||
-      catalogSizes ||
+    sizePool ||
       (product.garmentCategory === "BOTTOM"
         ? ["28", "30", "32", "34"]
         : ["S", "M", "L", "XL"]),
@@ -163,6 +167,7 @@ export default function ProductPage() {
                   allSizes={fit.allSizes}
                   selectedSize={size}
                   onSelectSize={setSize}
+                  garmentCategory={product.garmentCategory}
                 />
               ) : !user ? (
                 <div className="border border-line bg-stone p-5 text-sm">

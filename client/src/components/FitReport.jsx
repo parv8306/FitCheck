@@ -1,5 +1,5 @@
 import { CheckCircle2, AlertTriangle, HelpCircle, Ruler } from "lucide-react";
-import { cn, displayBrandName } from "../lib/utils";
+import { cn, displayBrandName, sortSizeLabels } from "../lib/utils";
 import { formatLength, formatLengthRange } from "../lib/units";
 import { useUnitMode } from "../context/UnitContext";
 import { UnitToggle } from "./UnitToggle";
@@ -93,20 +93,14 @@ function DimensionBar({ dim, unitMode }) {
   );
 }
 
-const SIZE_ORDER = ["XXS", "XS", "S", "M", "L", "XL", "XXL", "2XL", "3XL", "4XL"];
-
-function sortSizes(sizes) {
-  return [...sizes].sort((a, b) => {
-    const ia = SIZE_ORDER.indexOf(String(a.sizeLabel).toUpperCase());
-    const ib = SIZE_ORDER.indexOf(String(b.sizeLabel).toUpperCase());
-    if (ia !== -1 && ib !== -1) return ia - ib;
-    if (ia !== -1) return -1;
-    if (ib !== -1) return 1;
-    const na = Number(a.sizeLabel);
-    const nb = Number(b.sizeLabel);
-    if (!Number.isNaN(na) && !Number.isNaN(nb)) return na - nb;
-    return String(a.sizeLabel).localeCompare(String(b.sizeLabel));
-  });
+function orderFitSizes(allSizes, garmentCategory) {
+  const labels = sortSizeLabels(allSizes.map((s) => s.sizeLabel), garmentCategory);
+  const byLabel = new Map(
+    allSizes.map((s) => [String(s.sizeLabel).trim().toUpperCase(), s])
+  );
+  return labels
+    .map((label) => byLabel.get(String(label).trim().toUpperCase()))
+    .filter(Boolean);
 }
 
 export function FitReport({
@@ -116,6 +110,7 @@ export function FitReport({
   allSizes,
   selectedSize,
   onSelectSize,
+  garmentCategory,
 }) {
   const { unitMode } = useUnitMode();
 
@@ -127,7 +122,7 @@ export function FitReport({
     );
   }
 
-  const ordered = sortSizes(allSizes);
+  const ordered = orderFitSizes(allSizes, garmentCategory);
   const active = ordered.find((s) => s.sizeLabel === selectedSize) ?? recommended;
   const style = LABEL_META[active.overallLabel] || LABEL_META.UNKNOWN;
   const Icon = style.icon;

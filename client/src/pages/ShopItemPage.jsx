@@ -152,6 +152,7 @@ export default function ShopItemPage() {
             allSizes={fit.allSizes}
             selectedSize={size}
             onSelectSize={setSize}
+            garmentCategory={product.garmentCategory}
           />
         )}
 
