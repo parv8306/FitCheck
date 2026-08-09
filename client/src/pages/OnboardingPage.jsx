@@ -7,7 +7,7 @@ import { api } from "../api/client";
 import { useAuth } from "../context/AuthContext";
 import { cn } from "../lib/utils";
 import { cmToInches, inchesToCm, formatLength } from "../lib/units";
-import { UnitToggle } from "../components/UnitToggle";
+import { UnitToggle, BodyInputUnitToggle } from "../components/UnitToggle";
 import { useUnitMode } from "../context/UnitContext";
 
 const GENDERS = [
@@ -27,12 +27,14 @@ export default function OnboardingPage() {
   const { user, refresh, setHasProfile, loading: authLoading } = useAuth();
   const { unitMode } = useUnitMode();
   const nav = useNavigate();
-  const [heightIn, setHeightIn] = useState(67);
+  const [heightCm, setHeightCm] = useState(170);
+  const [heightInput, setHeightInput] = useState("67");
+  const [bodyInputUnit, setBodyInputUnit] = useState("in");
   const [weightKg, setWeightKg] = useState(68);
   const [gender, setGender] = useState("neutral");
   const [profile, setProfile] = useState(null);
   const [editing, setEditing] = useState(false);
-  const [measures, setMeasures] = useState({
+  const [measuresCm, setMeasuresCm] = useState({
     chestCm: "",
     waistCm: "",
     hipCm: "",
@@ -41,6 +43,35 @@ export default function OnboardingPage() {
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
   const [loaded, setLoaded] = useState(false);
+
+  function heightCmFromInput(raw, unit = bodyInputUnit) {
+    const n = Number(raw);
+    if (!raw || Number.isNaN(n)) return null;
+    return unit === "cm" ? n : inchesToCm(n, 0);
+  }
+
+  function heightInputFromCm(cm, unit = bodyInputUnit) {
+    if (!cm) return "";
+    return unit === "cm" ? String(cm) : String(cmToInches(cm, 0) ?? "");
+  }
+
+  function measureInputFromCm(cm, unit = bodyInputUnit) {
+    if (cm === "" || cm == null) return "";
+    const n = Number(cm);
+    if (Number.isNaN(n)) return "";
+    return unit === "cm" ? String(n) : String(cmToInches(n) ?? "");
+  }
+
+  function measureCmFromInput(raw, unit = bodyInputUnit) {
+    const n = Number(raw);
+    if (!raw || Number.isNaN(n)) return null;
+    return unit === "cm" ? n : inchesToCm(n);
+  }
+
+  function switchBodyInputUnit(next) {
+    setBodyInputUnit(next);
+    setHeightInput(heightInputFromCm(heightCm, next));
+  }
 
   useEffect(() => {
     if (!user) {
@@ -52,14 +83,15 @@ export default function OnboardingPage() {
       .then((d) => {
         const p = d.profile;
         setProfile(p);
-        setHeightIn(cmToInches(p.heightCm, 0) ?? 67);
+        setHeightCm(p.heightCm);
+        setHeightInput(heightInputFromCm(p.heightCm, bodyInputUnit));
         setWeightKg(p.weightKg);
         setGender(p.gender || "neutral");
-        setMeasures({
-          chestCm: cmToInches(p.chestCm) ?? "",
-          waistCm: cmToInches(p.waistCm) ?? "",
-          hipCm: cmToInches(p.hipCm) ?? "",
-          shoulderCm: cmToInches(p.shoulderCm) ?? "",
+        setMeasuresCm({
+          chestCm: p.chestCm,
+          waistCm: p.waistCm,
+          hipCm: p.hipCm,
+          shoulderCm: p.shoulderCm,
         });
       })
       .catch(() => {})
@@ -114,17 +146,23 @@ export default function OnboardingPage() {
     setError("");
     setSaving(true);
     try {
+      const parsedHeight = heightCmFromInput(heightInput);
+      if (parsedHeight == null || parsedHeight < 100 || parsedHeight > 250) {
+        throw new Error("Enter a valid height: 100–250 cm or 39–98 in.");
+      }
       const data = await api.saveProfile({
-        heightCm: inchesToCm(Number(heightIn)),
+        heightCm: parsedHeight,
         weightKg: Number(weightKg),
         gender,
       });
       setProfile(data.profile);
-      setMeasures({
-        chestCm: cmToInches(data.profile.chestCm) ?? "",
-        waistCm: cmToInches(data.profile.waistCm) ?? "",
-        hipCm: cmToInches(data.profile.hipCm) ?? "",
-        shoulderCm: cmToInches(data.profile.shoulderCm) ?? "",
+      setHeightCm(data.profile.heightCm);
+      setHeightInput(heightInputFromCm(data.profile.heightCm, bodyInputUnit));
+      setMeasuresCm({
+        chestCm: data.profile.chestCm,
+        waistCm: data.profile.waistCm,
+        hipCm: data.profile.hipCm,
+        shoulderCm: data.profile.shoulderCm,
       });
       setEditing(false);
       setHasProfile(true);
@@ -141,14 +179,27 @@ export default function OnboardingPage() {
     setError("");
     setSaving(true);
     try {
+      const parsedHeight = heightCmFromInput(heightInput);
+      if (parsedHeight == null || parsedHeight < 100 || parsedHeight > 250) {
+        throw new Error("Enter a valid height: 100–250 cm or 39–98 in.");
+      }
       const data = await api.saveProfile({
-        heightCm: inchesToCm(Number(heightIn)),
+        heightCm: parsedHeight,
         weightKg: Number(weightKg),
         gender,
-        chestCm: inchesToCm(Number(measures.chestCm)),
-        waistCm: inchesToCm(Number(measures.waistCm)),
-        hipCm: inchesToCm(Number(measures.hipCm)),
-        shoulderCm: inchesToCm(Number(measures.shoulderCm)),
+        chestCm: Number(measuresCm.chestCm),
+        waistCm: Number(measuresCm.waistCm),
+        hipCm: Number(measuresCm.hipCm),
+        shoulderCm: Number(measuresCm.shoulderCm),
+      });
+      setProfile(data.profile);
+      setHeightCm(data.profile.heightCm);
+      setHeightInput(heightInputFromCm(data.profile.heightCm, bodyInputUnit));
+      setMeasuresCm({
+        chestCm: data.profile.chestCm,
+        waistCm: data.profile.waistCm,
+        hipCm: data.profile.hipCm,
+        shoulderCm: data.profile.shoulderCm,
       });
       setProfile(data.profile);
       setEditing(false);
@@ -176,8 +227,8 @@ export default function OnboardingPage() {
             Know your size
           </h1>
           <p className="mt-3 max-w-md text-sm leading-relaxed text-muted">
-            We estimate chest, waist, hip & shoulder from height and weight. Toggle units to see
-            inches, cm, or both. Tweak anything by hand after.
+            Enter height in inches or cm using the In/Cm toggle. Use the units toggle below to
+            view measurements in inches, cm, or both.
           </p>
         </div>
 
@@ -197,33 +248,30 @@ export default function OnboardingPage() {
           </div>
           <div className="grid gap-4 sm:grid-cols-2">
             <label className="block">
-              <span className="text-[10px] font-bold uppercase tracking-[0.16em] text-muted">
-                Height {unitMode === "cm" ? "(cm)" : "(in)"}
-              </span>
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[10px] font-bold uppercase tracking-[0.16em] text-muted">
+                  Height
+                </span>
+                <BodyInputUnitToggle value={bodyInputUnit} onChange={switchBodyInputUnit} />
+              </div>
               <input
                 type="number"
-                min={unitMode === "cm" ? 100 : 39}
-                max={unitMode === "cm" ? 250 : 98}
+                min={bodyInputUnit === "cm" ? 100 : 39}
+                max={bodyInputUnit === "cm" ? 250 : 98}
                 step={1}
                 className="mt-1.5 w-full rounded-2xl border border-line bg-stone px-4 py-3.5 text-base font-semibold outline-none transition focus:border-accent focus:ring-2 focus:ring-accent/20"
-                value={
-                  unitMode === "cm"
-                    ? inchesToCm(Number(heightIn), 0) ?? ""
-                    : heightIn
-                }
+                value={heightInput}
                 onChange={(e) => {
                   const raw = e.target.value;
-                  if (unitMode === "cm") {
-                    setHeightIn(raw ? cmToInches(Number(raw), 0) : "");
-                  } else {
-                    setHeightIn(raw);
-                  }
+                  setHeightInput(raw);
+                  const cm = heightCmFromInput(raw);
+                  if (cm != null) setHeightCm(cm);
                 }}
                 required
               />
-              {unitMode === "both" && heightIn && (
+              {unitMode === "both" && heightCm && (
                 <p className="mt-1 text-[11px] text-muted">
-                  {formatLength(inchesToCm(Number(heightIn)), "both", 0)}
+                  {formatLength(heightCm, "both", 0)}
                 </p>
               )}
             </label>
@@ -305,12 +353,14 @@ export default function OnboardingPage() {
                   type="button"
                   onClick={() => {
                     setEditing(false);
-                    setMeasures({
-                      chestCm: cmToInches(profile.chestCm) ?? "",
-                      waistCm: cmToInches(profile.waistCm) ?? "",
-                      hipCm: cmToInches(profile.hipCm) ?? "",
-                      shoulderCm: cmToInches(profile.shoulderCm) ?? "",
+                    setMeasuresCm({
+                      chestCm: profile.chestCm,
+                      waistCm: profile.waistCm,
+                      hipCm: profile.hipCm,
+                      shoulderCm: profile.shoulderCm,
                     });
+                    setHeightCm(profile.heightCm);
+                    setHeightInput(heightInputFromCm(profile.heightCm, bodyInputUnit));
                     setError("");
                   }}
                   className="rounded-full px-4 py-2 text-xs font-bold uppercase tracking-wider text-muted hover:text-ink"
@@ -352,6 +402,9 @@ export default function OnboardingPage() {
               </div>
             ) : (
               <form onSubmit={saveManual} className="mt-6 space-y-4">
+                <div className="flex items-center justify-end">
+                  <BodyInputUnitToggle value={bodyInputUnit} onChange={switchBodyInputUnit} />
+                </div>
                 <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
                   {MEASURE_FIELDS.map((f) => (
                     <label key={f.key} className="block">
@@ -364,30 +417,22 @@ export default function OnboardingPage() {
                       <input
                         type="number"
                         step="0.1"
-                        min={unitMode === "cm" ? 25 : 10}
-                        max={unitMode === "cm" ? 200 : 80}
+                        min={bodyInputUnit === "cm" ? 25 : 10}
+                        max={bodyInputUnit === "cm" ? 200 : 80}
                         className="mt-1.5 w-full rounded-xl border border-line bg-paper px-3 py-2.5 text-sm font-semibold outline-none focus:border-accent focus:ring-2 focus:ring-accent/20"
-                        value={
-                          unitMode === "cm"
-                            ? inchesToCm(Number(measures[f.key])) ?? ""
-                            : measures[f.key]
-                        }
+                        value={measureInputFromCm(measuresCm[f.key], bodyInputUnit)}
                         onChange={(e) => {
-                          const raw = e.target.value;
-                          setMeasures((m) => ({
-                            ...m,
-                            [f.key]:
-                              unitMode === "cm"
-                                ? raw
-                                  ? cmToInches(Number(raw))
-                                  : ""
-                                : raw,
-                          }));
+                          const cm = measureCmFromInput(e.target.value, bodyInputUnit);
+                          if (cm != null) {
+                            setMeasuresCm((m) => ({ ...m, [f.key]: cm }));
+                          } else if (!e.target.value) {
+                            setMeasuresCm((m) => ({ ...m, [f.key]: "" }));
+                          }
                         }}
                         required
                       />
                       <span className="mt-0.5 text-[10px] text-muted">
-                        {unitMode === "cm" ? "cm" : unitMode === "both" ? "in (cm shown on save)" : "inches"}
+                        {bodyInputUnit === "cm" ? "cm" : "in"}
                       </span>
                     </label>
                   ))}
