@@ -4,6 +4,7 @@ import { productSearchText, readIndexFile } from "./documents.js";
 import { buildTfidfIndex, searchTfidf } from "./tfidf.js";
 import { searchVectorIndex } from "./vectors.js";
 import { embedQuery, getLLMProvider, hasLLM } from "./llm.js";
+import { parseNaturalSearchQuery } from "../../utils/search-query.js";
 
 let index = null;
 let initPromise = null;
@@ -79,22 +80,26 @@ export async function ragSearch(query, { topK = 24, gender } = {}) {
   await initRagIndex();
   if (!index?.entries?.length) return [];
 
-  const q = String(query || "").trim();
-  if (!q) return [];
+  const parsed = parseNaturalSearchQuery(query);
+  const q = parsed.cleanedQuery || String(query || "").trim();
+  if (!q && !parsed.terms.length) return [];
+
+  const effectiveGender = gender || parsed.gender || null;
+  const searchText = q || parsed.raw;
 
   let hits;
   if ((index.type === "vector" || index.type === "openai" || index.type === "gemini") && hasLLM()) {
-    const queryVector = await embedQuery(q);
+    const queryVector = await embedQuery(searchText);
     hits = searchVectorIndex(index, queryVector, topK * 2);
   } else {
-    hits = searchTfidf(index, q, topK * 2);
+    hits = searchTfidf(index, searchText, topK * 2);
   }
 
   if (!hits.length) return [];
 
   const ids = hits.map((h) => h.id);
   const where = { id: { in: ids }, active: true };
-  if (gender === "men" || gender === "women") where.gender = gender;
+  if (effectiveGender === "men" || effectiveGender === "women") where.gender = effectiveGender;
 
   const rows = await prisma.product.findMany({
     where,

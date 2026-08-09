@@ -85,18 +85,31 @@ export function searchTfidf(index, query, topK = 24) {
 
   const scored = (index.entries || []).map((entry) => {
     let dot = 0;
+    let matched = 0;
     for (const [term, w] of Object.entries(qweights)) {
-      if (entry.weights[term]) dot += w * entry.weights[term];
+      if (entry.weights[term]) {
+        dot += w * entry.weights[term];
+        matched++;
+      }
     }
+    const baseScore = dot / ((entry.norm || 1) * qnorm);
+    const coverage = tokens.length ? matched / tokens.length : 0;
+    const score =
+      tokens.length > 1 ? baseScore * (0.25 + 0.75 * coverage) : baseScore;
+
     return {
       id: entry.id,
       slug: entry.slug,
-      score: dot / ((entry.norm || 1) * qnorm),
+      score,
+      coverage,
+      matched,
     };
   });
 
+  const minCoverage = tokens.length >= 2 ? 1 : 0;
+
   return scored
-    .filter((s) => s.score > 0.01)
+    .filter((s) => s.score > 0.01 && s.coverage >= minCoverage)
     .sort((a, b) => b.score - a.score)
     .slice(0, topK);
 }

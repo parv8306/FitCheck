@@ -18,6 +18,7 @@ import {
 import { useAuth } from "../context/AuthContext";
 import { useCart } from "../context/CartContext";
 import { cn } from "../lib/utils";
+import { parseNaturalSearchQuery } from "../lib/search-query";
 
 const DESKTOP_LINKS = [
   { to: "/shop", label: "Shop", end: true },
@@ -77,8 +78,10 @@ export function Layout({ children }) {
       return;
     }
     const params = new URLSearchParams({ q });
+    const parsed = parseNaturalSearchQuery(q);
     const genderMatch = location.pathname.match(/^\/shop\/(men|women)(?:\/|$)/);
-    if (genderMatch) params.set("gender", genderMatch[1]);
+    const gender = parsed.gender || genderMatch?.[1];
+    if (gender) params.set("gender", gender);
     navigate({ pathname: "/shop", search: `?${params.toString()}` });
   }
 

@@ -2,6 +2,7 @@ import { Router } from "express";
 import { prisma } from "../config/db.js";
 import { formatProduct, formatProducts } from "../utils/format-product.js";
 import { buildProductSearchWhere, parseSearchTokens } from "../utils/product-search.js";
+import { parseNaturalSearchQuery } from "../utils/search-query.js";
 
 const router = Router();
 
@@ -19,23 +20,27 @@ router.get("/categories", async (req, res) => {
 router.get("/products", async (req, res) => {
   const { gender, category, badge, take, q } = req.query;
   const where = { active: true };
-  if (gender) where.gender = String(gender);
-  if (badge) where.badge = String(badge);
 
   const search = String(q || "").trim();
-  const searchTokens = parseSearchTokens(search);
+  const parsed = parseNaturalSearchQuery(search);
+  const searchTokens = parsed.terms;
+  const effectiveGender = gender || parsed.gender || null;
+
+  if (effectiveGender) where.gender = String(effectiveGender);
+  if (badge) where.badge = String(badge);
+
   if (search) {
     if (!searchTokens.length) {
-      return res.json({ products: [], q: search });
+      return res.json({ products: [], q: search, gender: effectiveGender || undefined });
     }
     where.AND = buildProductSearchWhere(search);
   }
 
   if (category) {
     const slug = String(category);
-    if (gender) {
+    if (effectiveGender) {
       const cat = await prisma.category.findUnique({
-        where: { gender_slug: { gender: String(gender), slug } },
+        where: { gender_slug: { gender: String(effectiveGender), slug } },
       });
       if (cat) {
         where.categoryId = cat.id;

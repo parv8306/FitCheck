@@ -1,19 +1,17 @@
 /**
  * Product search — match high-signal fields only (not long description copy).
  */
+import { parseNaturalSearchQuery } from "./search-query.js";
+
 export function parseSearchTokens(query) {
-  const raw = String(query || "").trim();
-  if (!raw) return [];
-  const parts = raw.split(/\s+/).filter(Boolean);
-  if (parts.length === 1 && parts[0].length === 1) return parts;
-  return parts.filter((t) => t.length >= 2);
+  return parseNaturalSearchQuery(query).terms;
 }
 
 export function buildProductSearchWhere(query) {
-  const tokens = parseSearchTokens(query);
-  if (!tokens.length) return null;
+  const { terms } = parseNaturalSearchQuery(query);
+  if (!terms.length) return null;
 
-  return tokens.map((term) => ({
+  return terms.map((term) => ({
     OR: [
       { name: { contains: term, mode: "insensitive" } },
       { slug: { contains: term, mode: "insensitive" } },
@@ -26,8 +24,8 @@ export function buildProductSearchWhere(query) {
 }
 
 export function productMatchesSearch(product, query) {
-  const tokens = parseSearchTokens(query);
-  if (!tokens.length) return true;
+  const { terms } = parseNaturalSearchQuery(query);
+  if (!terms.length) return true;
 
   const haystack = [
     product.name,
@@ -41,5 +39,5 @@ export function productMatchesSearch(product, query) {
     .join(" ")
     .toLowerCase();
 
-  return tokens.every((term) => haystack.includes(term.toLowerCase()));
+  return terms.every((term) => haystack.includes(term.toLowerCase()));
 }

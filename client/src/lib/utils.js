@@ -1,5 +1,6 @@
 import { clsx } from "clsx";
 import { twMerge } from "tailwind-merge";
+import { parseNaturalSearchQuery } from "./search-query";
 
 export function cn(...inputs) {
   return twMerge(clsx(inputs));
@@ -126,39 +127,11 @@ export function filterSizeLabelsForCategory(sizes, garmentCategory) {
   return sortSizeLabels(result, cat);
 }
 
-/** Client-side guard — only products whose name/category/brand match every search word. */
-export function productMatchesSearch(product, query) {
-  const raw = String(query || "").trim();
-  if (!raw) return true;
-  const parts = raw.split(/\s+/).filter(Boolean);
-  const tokens =
-    parts.length === 1 && parts[0].length === 1
-      ? parts
-      : parts.filter((t) => t.length >= 2);
-  if (!tokens.length) return false;
-
-  const haystack = [
-    product.name,
-    product.slug,
-    product.fabric,
-    product.brand?.name,
-    product.category?.name,
-    product.category?.slug,
-  ]
-    .filter(Boolean)
-    .join(" ")
-    .toLowerCase();
-
-  return tokens.every((term) => haystack.includes(term.toLowerCase()));
-}
-
 /** Split text into segments for highlighting search terms in product titles. */
 export function splitSearchHighlight(text, query) {
   const raw = String(text || "");
-  const tokens = String(query || "")
-    .trim()
-    .split(/\s+/)
-    .filter((t) => t.length >= 1);
+  const { terms } = parseNaturalSearchQuery(query);
+  const tokens = terms.length ? terms : String(query || "").trim().split(/\s+/).filter(Boolean);
   if (!tokens.length) return [{ text: raw, highlight: false }];
 
   const escaped = tokens.map((t) => t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));

@@ -3,7 +3,9 @@ import { Link, Navigate, useParams, useSearchParams } from "react-router-dom";
 import { api } from "../api/client";
 import { Layout } from "../components/Layout";
 import { ProductCard } from "../components/ProductCard";
-import { cn, productMatchesSearch } from "../lib/utils";
+import { cn, filterSizeLabelsForCategory } from "../lib/utils";
+import { parseNaturalSearchQuery } from "../lib/search-query";
+import { productMatchesSearch } from "../lib/search-match";
 
 const VALID_GENDERS = new Set(["men", "women"]);
 
@@ -18,7 +20,8 @@ export default function ShopPage() {
   const searchGender = VALID_GENDERS.has(genderFromQuery) ? genderFromQuery : null;
 
   const isSearch = Boolean(searchQuery);
-  const gender = isSearch ? searchGender : genderFromPath;
+  const parsedSearch = parseNaturalSearchQuery(searchQuery);
+  const gender = isSearch ? searchGender || parsedSearch.gender : genderFromPath;
 
   const [categories, setCategories] = useState([]);
   const [products, setProducts] = useState([]);
@@ -63,8 +66,13 @@ export default function ShopPage() {
           try {
             const rag = await api.ragSearch(ragParams);
             if (rag.products?.length) {
-              setProducts(rag.products);
-              return;
+              let list = rag.products;
+              if (gender) list = list.filter((p) => p.gender === gender);
+              list = list.filter((p) => productMatchesSearch(p, searchQuery));
+              if (list.length) {
+                setProducts(list);
+                return;
+              }
             }
           } catch {
             /* fall back to keyword search */
@@ -75,6 +83,7 @@ export default function ShopPage() {
         const d = await api.products(params);
         let list = d.products || [];
         if (searchQuery) {
+          if (gender) list = list.filter((p) => p.gender === gender);
           list = list.filter((p) => productMatchesSearch(p, searchQuery));
         }
         setProducts(list);
@@ -134,7 +143,7 @@ export default function ShopPage() {
                     ? "Searching catalog…"
                     : products.length === 0
                       ? "No exact matches yet"
-                      : `${products.length} style${products.length === 1 ? "" : "s"} in name or category`}
+                      : `${products.length} style${products.length === 1 ? "" : "s"} matched`}
                   {gender ? (
                     <span className="font-semibold text-ink">
                       {" "}
@@ -163,7 +172,7 @@ export default function ShopPage() {
                   onClick={() => setSearchGender(g.id)}
                   className={cn(
                     "rounded-full border px-3.5 py-2 text-[10px] font-bold uppercase tracking-wider transition",
-                    (searchGender || "") === g.id
+                    (gender || "") === g.id
                       ? "border-deep bg-deep text-paper"
                       : "border-line text-muted hover:border-ink hover:text-ink"
                   )}

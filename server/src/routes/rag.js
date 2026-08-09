@@ -9,6 +9,7 @@ import {
 } from "../utils/fit-scoring.js";
 import { publicBrandName } from "../utils/public-brand.js";
 import { getRagStatus, ragSearch } from "../lib/rag/index.js";
+import { parseNaturalSearchQuery } from "../utils/search-query.js";
 import { chatAnswer, getLLMProvider, hasLLM } from "../lib/rag/llm.js";
 import { productSearchText } from "../lib/rag/documents.js";
 
@@ -153,13 +154,15 @@ router.get("/search", async (req, res) => {
     const q = String(req.query.q || "").trim();
     if (!q) return res.status(400).json({ error: "Query q is required" });
 
+    const parsed = parseNaturalSearchQuery(q);
     const take = Math.min(48, Math.max(1, parseInt(String(req.query.take || "24"), 10) || 24));
-    const gender = req.query.gender;
+    const gender = req.query.gender || parsed.gender;
 
-    const hits = await ragSearch(q, { topK: take, gender });
+    const hits = await ragSearch(parsed.cleanedQuery || q, { topK: take, gender });
     res.json({
       products: hits.map((h) => h.product),
       q,
+      parsed: { terms: parsed.terms, gender: parsed.gender || gender || null },
       mode: getRagStatus().type || "tfidf",
       count: hits.length,
     });
