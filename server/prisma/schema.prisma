@@ -132,9 +132,20 @@ model Product {
   createdAt       DateTime        @default(now())
   updatedAt       DateTime        @updatedAt
   wishlist        WishlistItem[]
+  embedding       ProductEmbedding?
 
   @@index([gender])
   @@index([externalId])
+}
+
+model ProductEmbedding {
+  productId  String   @id
+  product    Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  model      String
+  dimensions Int
+  updatedAt  DateTime @updatedAt
+
+  @@index([model])
 }
 
 model Order {

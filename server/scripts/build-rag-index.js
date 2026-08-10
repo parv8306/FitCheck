@@ -1,8 +1,9 @@
 /**
- * Build RAG index file from catalog (no database schema changes).
- * Uses Gemini or OpenAI embeddings when API key is set; otherwise TF-IDF.
+ * Build RAG index file from catalog + sync pgvector when LLM key is set.
  *
- * Usage: npm run rag:build
+ * Usage:
+ *   npm run rag:build        — file index + pgvector sync
+ *   npm run rag:sync-vectors — pgvector only
  */
 import "dotenv/config";
 import { prisma } from "../src/config/db.js";
@@ -14,6 +15,44 @@ import {
   getLLMProvider,
   hasLLM,
 } from "../src/lib/rag/llm.js";
+import {
+  clearProductEmbeddings,
+  getVectorStoreStats,
+  isPgVectorReady,
+  upsertProductEmbedding,
+} from "../src/lib/rag/pgvector.js";
+
+async function syncPgVector(products, documents) {
+  if (!(await isPgVectorReady())) {
+    console.log("pgvector not available — skipped DB vector sync (run migration on Neon).");
+    return;
+  }
+
+  if (!hasLLM()) {
+    console.log("No LLM API key — skipped pgvector sync.");
+    return;
+  }
+
+  const model = getEmbedModel();
+  console.log(`Syncing ${products.length} embeddings to pgvector (${model})…`);
+  await clearProductEmbeddings();
+
+  const batchSize = 16;
+  for (let i = 0; i < documents.length; i += batchSize) {
+    const batch = documents.slice(i, i + batchSize);
+    const productBatch = products.slice(i, i + batchSize);
+    const vectors = await embedTexts(batch.map((d) => d.text));
+
+    for (let j = 0; j < batch.length; j++) {
+      await upsertProductEmbedding(productBatch[j].id, model, vectors[j]);
+    }
+
+    console.log(`pgvector ${Math.min(i + batchSize, documents.length)}/${documents.length}`);
+  }
+
+  const stats = await getVectorStoreStats();
+  console.log(`pgvector ready: ${stats.count} vectors`);
+}
 
 async function main() {
   const products = await prisma.product.findMany({
@@ -55,15 +94,17 @@ async function main() {
       docCount: documents.length,
       entries,
     };
+
+    await syncPgVector(products, documents);
   } else {
     index = buildTfidfIndex(documents);
     console.log(
-      "No GEMINI_API_KEY or OPENAI_API_KEY — built TF-IDF index (still works for semantic-style search)."
+      "No GEMINI_API_KEY or OPENAI_API_KEY — built TF-IDF index only."
     );
   }
 
   const path = writeIndexFile(index);
-  console.log(`RAG index written to ${path}`);
+  console.log(`RAG file index written to ${path}`);
 }
 
 main()

@@ -16,7 +16,8 @@
     "db:generate": "prisma generate",
     "setup": "prisma generate && prisma migrate deploy",
     "setup:dev": "prisma generate && prisma migrate deploy && npm run seed:fresh",
-    "rag:build": "node scripts/build-rag-index.js"
+    "rag:build": "node scripts/build-rag-index.js",
+    "rag:sync-vectors": "node scripts/sync-vector-db.js"
   },
   "dependencies": {
     "@prisma/adapter-pg": "^7.9.1",

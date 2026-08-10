@@ -59,14 +59,16 @@ Only created when you run `npm run seed` in development.
 
 ## RAG (semantic search + fit assistant)
 
-No database migrations. On startup the API builds a **TF-IDF index in memory** from your existing product rows (or loads `server/data/rag-index.json` if you build one).
-
-Optional: set `GEMINI_API_KEY` (preferred) or `OPENAI_API_KEY` on the server for embeddings and natural-language fit answers. The Render build runs `npm run rag:build` to create the vector index.
+No database migrations for TF-IDF. **pgvector** stores Gemini embeddings in PostgreSQL (`ProductEmbedding` table).
 
 ```bash
 cd server
-npm run rag:build
+npm run db:migrate          # enables pgvector on Neon
+npm run rag:sync-vectors    # embed catalog → pgvector (needs GEMINI_API_KEY)
+npm run rag:build           # file index + pgvector sync
 ```
+
+Search order: **pgvector** (if populated) → TF-IDF in-memory fallback.
 
 ## Key API
 
